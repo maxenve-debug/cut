@@ -81,6 +81,17 @@ body.scrapbook-home {
   70%      { transform: translateY(-8px) scale(1.05); }
 } 
 
+/* 6. Scrapbook Effect */
+.scrapbook:hover {
+  animation: patch-scrapbook 0.7s ease;
+}
+@keyframes patch-scrapbook {
+  0%   { transform: rotate(0) scale(1); filter: brightness(1); }
+  30%  { transform: rotate(-8deg) scale(1.15) translateY(-10px); filter: brightness(1.1); }
+  60%  { transform: rotate(6deg) scale(1.08) translateY(4px); }
+  100% { transform: rotate(0) scale(1); }
+}
+
 /* Repeating Lace Trim at Bottom */
 .lace-border {
   position: absolute;
