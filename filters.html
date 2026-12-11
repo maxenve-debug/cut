@@ -1,38 +1,37 @@
-.slider-container {
-  height: 100vh;
-  width: 100vw;
-  overflow-y: scroll; /* Change to overflow-x: scroll + display: flex for sideways sliding */
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Filter Archive — CUT!</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
 
-.filter-slide {
-  height: 100vh;
-  width: 100vw;
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  position: relative;
-}
+  <div class="slider-container">
+    
+    <!-- Slide 1: YEAR (Dark iridescent style) -->
+    <section class="filter-slide year-theme">
+      <img src="assets/filter-year.png" alt="Year" class="filter-graphic" onclick="openFilter('year')">
+      <div class="sub-options" id="year-options">
+        <button>2026</button>
+        <button>2025</button>
+        <button>2024</button>
+      </div>
+    </section>
 
-/* Custom Backgrounds per Slide */
-.year-theme {
-  background: url('assets/year-bg.jpg') center/cover no-repeat #0b0b0d;
-}
+    <!-- Slide 2: LANGUAGE (Cream retro block shadow style) -->
+    <section class="filter-slide language-theme">
+      <img src="assets/filter-language.png" alt="Language" class="filter-graphic" onclick="openFilter('language')">
+      <div class="sub-options" id="language-options">
+        <button>Korean</button>
+        <button>Japanese</button>
+        <button>English</button>
+      </div>
+    </section>
 
-.language-theme {
-  background-color: #f3eedc;
-}
+    <!-- Add Genre, Rating, etc. as additional <section> blocks -->
 
-.filter-graphic {
-  max-width: 450px;
-  width: 80%;
-  cursor: pointer;
-  transition: transform 0.3s ease;
-}
+  </div>
 
-.filter-graphic:hover {
-  transform: scale(1.06);
-}
+</body>
+</html>
