@@ -8,7 +8,7 @@ body.scrapbook-home {
   height: 100vh;
   width: 100vw;
   overflow: hidden;
-  background: url('assets/jeans-bg.jpg') center/cover no-repeat;
+  background: url('assets/jeans-bg.svg') center/cover no-repeat;
   position: relative;
 }
 
