@@ -103,14 +103,6 @@ body.scrapbook-home {
   pointer-events: none;
 }
 
-.slider-container {
-  height: 100vh;
-  width: 100vw;
-  overflow-y: scroll; /* Change to overflow-x: scroll + display: flex for sideways sliding */
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
-}
-
 /* Filter Page */
 body.filters-page {
   background: #0a0a0a;
