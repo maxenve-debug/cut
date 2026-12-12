@@ -2,34 +2,97 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Filter Archive — CUT!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Filters — CUT!</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="filters-page">
+  <a href="index.html" class="back-home">← Back to CUT!</a>
 
-  <div class="slider-container">
-    
-    <!-- Slide 1: YEAR (Dark iridescent style) -->
-    <section class="filter-slide year-theme">
-      <img src="assets/filter-year.png" alt="Year" class="filter-graphic" onclick="openFilter('year')">
-      <div class="sub-options" id="year-options">
-        <button>2026</button>
-        <button>2025</button>
-        <button>2024</button>
+  <div class="filters-container" id="filters-container">
+
+    <!-- YEAR panel -->
+    <section class="filter-panel panel-year" data-index="0">
+      <div class="year-rings">
+        <div class="ring ring-1"></div>
+        <div class="ring ring-2"></div>
+        <div class="ring ring-3"></div>
       </div>
+      <!-- 
+        Replace assets/filters/year.png with your own YEAR artwork.
+        Keep transparent background for best result.
+      -->
+      <img src="assets/filters/year.png" alt="YEAR" class="filter-title-img year-img">
+      <p class="year-hint">Swipe or use dots · Tap to explore by year</p>
     </section>
 
-    <!-- Slide 2: LANGUAGE (Cream retro block shadow style) -->
-    <section class="filter-slide language-theme">
-      <img src="assets/filter-language.png" alt="Language" class="filter-graphic" onclick="openFilter('language')">
-      <div class="sub-options" id="language-options">
-        <button>Korean</button>
-        <button>Japanese</button>
-        <button>English</button>
-      </div>
+    <!-- LANGUAGE panel -->
+    <section class="filter-panel panel-language" data-index="1">
+      <!-- 
+        Replace assets/filters/language.png with your own LANGUAGE artwork.
+      -->
+      <img src="assets/filters/language.png" alt="LANGUAGE" class="filter-title-img language-img">
+      <p class="language-hint">Swipe · Tap to filter by language</p>
     </section>
 
-    <!-- Add Genre, Rating, etc. as additional <section> blocks -->
+    <!-- GENRE panel -->
+    <section class="filter-panel panel-genre" data-index="2">
+      <!-- 
+        Replace assets/filters/genre.png with your own GENRE artwork.
+      -->
+      <img src="assets/filters/genre.png" alt="GENRE" class="filter-title-img genre-img">
+      <p class="year-hint" style="color: rgba(220,200,255,0.6);">Swipe · Tap to filter by genre</p>
+    </section>
+
+    <!-- MORE panel (placeholder) -->
+    <section class="filter-panel" data-index="3" style="background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);">
+      <img src="assets/filters/more.png" alt="MORE" class="filter-title-img" onerror="this.outerHTML='<h1 style=\'font-size:clamp(2.8rem,10vw,5.5rem);font-weight:700;letter-spacing:0.1em;color:#a8e6cf;\'>MORE</h1>'">
+      <p class="year-hint" style="color: rgba(200,230,210,0.55);">Coming soon · Status, Rating, Studio…</p>
+    </section>
+  </div>
+
+  <nav class="filters-nav" id="filters-nav" aria-label="Filter categories">
+    <button class="nav-dot active" data-index="0" aria-label="Year"></button>
+    <button class="nav-dot" data-index="1" aria-label="Language"></button>
+    <button class="nav-dot" data-index="2" aria-label="Genre"></button>
+    <button class="nav-dot" data-index="3" aria-label="More"></button>
+  </nav>
+
+  <script src="js/main.js"></script>
+  <script>
+    // Filters page specific logic
+    const container = document.getElementById('filters-container');
+    const dots = document.querySelectorAll('.nav-dot');
+
+    if (container) {
+      container.addEventListener('scroll', () => {
+        const index = Math.round(container.scrollLeft / window.innerWidth);
+        dots.forEach((dot, i) => {
+          dot.classList.toggle('active', i === index);
+        });
+      });
+
+      dots.forEach(dot => {
+        dot.addEventListener('click', () => {
+          const index = parseInt(dot.dataset.index, 10);
+          container.scrollTo({
+            left: index * window.innerWidth,
+            behavior: 'smooth'
+          });
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+          container.scrollBy({ left: window.innerWidth, behavior: 'smooth' });
+        } else if (e.key === 'ArrowLeft') {
+          container.scrollBy({ left: -window.innerWidth, behavior: 'smooth' });
+        }
+      });
+    }
+  </script>
+</body>
+</html>
 
   </div>
 
