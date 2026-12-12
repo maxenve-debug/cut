@@ -103,209 +103,41 @@ body.scrapbook-home {
   pointer-events: none;
 }
 
-/* Filter Page */
-body.filters-page {
-  background: #0a0a0a;
-  overflow: hidden;
+.slider-container {
   height: 100vh;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-}
-
-.filters-container {
-  height: 100vh;
-  display: flex;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scroll-snap-type: x mandatory;
+  width: 100vw;
+  overflow-y: scroll; /* Change to overflow-x: scroll + display: flex for sideways sliding */
+  scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
-  -webkit-overflow-scrolling: touch;
 }
 
-.filter-panel {
-  min-width: 100vw;
+.filter-slide {
   height: 100vh;
+  width: 100vw;
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
+  align-items: center;
   position: relative;
-  padding: 2rem;
 }
 
-/* YEAR panel */
-.panel-year {
-  background: #000;
-  overflow: hidden;
+/* Custom Backgrounds per Slide */
+.year-theme {
+  background: url('assets/year-bg.jpg') center/cover no-repeat #0b0b0d;
 }
 
-.year-rings {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+.language-theme {
+  background-color: #f3eedc;
 }
 
-.ring {
-  position: absolute;
-  border-radius: 50%;
-  border: 18px solid transparent;
-  background: 
-    linear-gradient(#000, #000) padding-box,
-    linear-gradient(135deg, 
-      #ff6b9d, #c44cff, #4ecdc4, #ffe66d, #ff6b6b, #4ecdc4, #c44cff
-    ) border-box;
-  opacity: 0.85;
-  filter: blur(0.5px);
-  animation: ring-rotate 20s linear infinite;
-}
-
-.ring-1 {
-  width: 70vw;
-  height: 70vw;
-  max-width: 900px;
-  max-height: 900px;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -55%);
-  border-width: 22px;
-}
-
-.ring-2 {
-  width: 95vw;
-  height: 95vw;
-  max-width: 1200px;
-  max-height: 1200px;
-  top: 55%;
-  left: 40%;
-  transform: translate(-30%, -40%);
-  border-width: 28px;
-  animation-direction: reverse;
-  animation-duration: 28s;
-  opacity: 0.6;
-}
-
-.ring-3 {
-  width: 50vw;
-  height: 50vw;
-  max-width: 600px;
-  max-height: 600px;
-  top: 40%;
-  left: 60%;
-  transform: translate(-50%, -50%);
-  border-width: 14px;
-  animation-duration: 15s;
-  opacity: 0.7;
-}
-
-@keyframes ring-rotate {
-  from { filter: hue-rotate(0deg); }
-  to   { filter: hue-rotate(360deg); }
-}
-
-/* Filter title images */
-.filter-title-img {
-  position: relative;
-  z-index: 5;
-  max-width: min(70vw, 600px);
-  height: auto;
-  display: block;
-  filter: drop-shadow(0 8px 20px rgba(0,0,0,0.5));
-  user-select: none;
-  pointer-events: none;
-}
-
-.genre-img {
-  filter: drop-shadow(0 0 30px rgba(180,100,255,0.45));
-}
-
-.year-hint,
-.language-hint {
-  position: relative;
-  z-index: 5;
-  margin-top: 1.5rem;
-  color: rgba(255,255,255,0.5);
-  font-size: 0.95rem;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-}
-
-.language-hint {
-  color: #4a4a4a;
-}
-
-/* LANGUAGE panel background */
-.panel-language {
-  background: #f5f0e6;
-}
-
-/* GENRE panel */
-.panel-genre {
-  background: linear-gradient(160deg, #1a0a2e 0%, #2d1b4e 50%, #0f0520 100%);
-}
-
-/* Navigation dots */
-.filters-nav {
-  position: fixed;
-  bottom: 2rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  display: flex;
-  gap: 0.75rem;
-  background: rgba(0,0,0,0.4);
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
-  backdrop-filter: blur(8px);
-}
-
-.nav-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: rgba(255,255,255,0.35);
-  border: none;
+.filter-graphic {
+  max-width: 450px;
+  width: 80%;
   cursor: pointer;
-  transition: all 0.25s;
+  transition: transform 0.3s ease;
 }
 
-.nav-dot.active {
-  background: #fff;
-  transform: scale(1.25);
-}
-
-.nav-dot:hover {
-  background: rgba(255,255,255,0.7);
-}
-
-.back-home {
-  position: fixed;
-  top: 1.5rem;
-  left: 1.5rem;
-  z-index: 20;
-  background: rgba(255,255,255,0.12);
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.25);
-  padding: 0.5rem 1rem;
-  border-radius: 999px;
-  font-size: 0.9rem;
-  text-decoration: none;
-  backdrop-filter: blur(6px);
-  transition: background 0.2s;
-}
-
-.back-home:hover {
-  background: rgba(255,255,255,0.22);
-}
-
-/* Responsive */
-@media (max-width: 600px) {
-  .logo-img {
-    max-width: 78vw;
-  }
-  .filter-title-img {
-    max-width: 82vw;
-  }
-  .lace-border {
-    bottom: 26%;
-  }
+.filter-graphic:hover {
+  transform: scale(1.06);
 }
