@@ -165,6 +165,7 @@
   const stage = document.getElementById('stage');
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ease  = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;   // easeInOutCubic
+  const seg   = (v, a, b) => ease(clamp((v - a) / (b - a)));   // ← new
   let target = 0, current = 0;
 
   finder.inert = true;
