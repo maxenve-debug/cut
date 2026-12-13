@@ -228,6 +228,7 @@ async function runSearch(q) {
   if (abortCtl) abortCtl.abort();
   if (q.length < 2) { lastQuery = ''; results = []; page = 0; showPage(); say(IDLE_MSG); return; }
   if (q === lastQuery) return;
+  if (abortCtl) abortCtl.abort();
   lastQuery = q;
   abortCtl = new AbortController();
   say('looking…');
