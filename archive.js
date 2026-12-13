@@ -18,7 +18,7 @@
 
 const CONFIG = {
   tmdbKey: 'e08c52a7693cc90203297655a90c6c8a',  // ← paste your TMDB key / read-access token here
-  proxy:   '/api/tmdb',                         // optional: e.g. '/api/tmdb' (your own proxy, no key needed here)
+  proxy:   '',                         // optional: e.g. '/api/tmdb' (your own proxy, no key needed here)
   imageBase: 'https://image.tmdb.org/t/p/w342', // poster size
   perPage: 3,                                   // tickets shown at once (matches the 3 slots)
   maxResults: 18,                               // 6 pages of 3
