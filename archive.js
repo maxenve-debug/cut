@@ -48,8 +48,12 @@ const say = (msg, warn = false) => { statusEl.textContent = msg; statusEl.classL
 const IDLE_MSG = 'type a title and your tickets appear below';
 
 /* small "CUT!" heading inside the box (copy of the home title) */
-const homeTitle = $('.title svg');
-if (homeTitle) $('#boxTitle').appendChild(homeTitle.cloneNode(true));
+const homeTitle = $('.title img');
+if (homeTitle) {
+  const clone = homeTitle.cloneNode(true);
+  clone.removeAttribute('alt');          // decorative inside the box
+  $('#boxTitle').appendChild(clone);
+}
 
 /* ===========================================================
    THE PILE  (canvas, unlimited entries, newest 60 drawn in full)
