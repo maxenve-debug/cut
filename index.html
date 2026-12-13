@@ -116,10 +116,10 @@
     target = clamp(scrollY / max);
   };
   const frame = () => {
-    current += (target - current) * 0.12;
+    current += (target - current) * 0.06;
     if (Math.abs(target - current) < 0.0005) current = target;
-    root.style.setProperty('--out', ease(clamp(current / 0.6)).toFixed(4));
-    root.style.setProperty('--in',  ease(clamp((current - 0.4) / 0.6)).toFixed(4));
+    root.style.setProperty('--out', ease(clamp(current / 0.75)).toFixed(4));
+    root.style.setProperty('--in',  ease(clamp((current - 0.25) / 0.6)).toFixed(4));
     finder.classList.toggle('active', current > 0.92);
     requestAnimationFrame(frame);
   };
