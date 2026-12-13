@@ -12,6 +12,9 @@
 :root {
   --out: 0;
   --in: 0;
+  --o2:0;
+  --in3:0;
+  --s:1;
   --font: "Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
 }
 
@@ -37,7 +40,7 @@ body {
 }
 
 /* ---------- shared fixed stage layers ---------- */
-.hero, .finder {
+.hero, .finder, .archive {
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -195,7 +198,7 @@ body {
 
 /* slide-in (stage px): each item arrives from its own side, staggered by --d */
 .a-item {
-   --d: 0;
+  --d: 0;
   --t: clamp(0, calc((var(--in3) - var(--d)) / (1 - var(--d))), 1);
   translate: calc((1 - var(--t)) * var(--dx) * 1px) calc((1 - var(--t)) * var(--dy) * 1px);
   opacity: clamp(0, calc(var(--t) * 2), 1);
