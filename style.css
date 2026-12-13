@@ -1,145 +1,191 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+/* ===========================================================
+   CUT!  –  denim / fabric-patch website
+   Layers (back → front):
+   1. .denim        fixed background, never moves
+   2. .hero         fixed section 1  (leaves as you scroll)
+   3. .finder       fixed section 2  (arrives as you scroll)
+   Scroll progress arrives from the small script as:
+     --out  (0 → 1)  hero leaving
+     --in   (0 → 1)  finder arriving
+   =========================================================== */
+
+:root {
+  --out: 0;
+  --in: 0;
+  --font: "Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
 }
 
-body.scrapbook-home {
-  height: 100vh;
-  width: 100vw;
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { background: #151c3a; }
+body {
+  font-family: var(--font);
+  color: #fff;
+  overflow-x: hidden;
+}
+
+/* gives the page something to scroll through */
+.scroll-space { height: 260vh; }
+
+/* ---------- 1. DENIM BACKGROUND (static) ---------- */
+.denim {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-color: #1b2347;
+  background-image:
+    /* subtle vignette */
+    radial-gradient(ellipse at 50% 40%, rgba(60, 80, 150, .25), transparent 70%),
+    /* white-ish thread flecks */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.9 0.035' numOctaves='3' seed='4'/><feColorMatrix values='0 0 0 0 .85  0 0 0 0 .88  0 0 0 0 1  0 0 0 1.6 -.72'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>"),
+    /* dark weave */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='m' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.6 0.02' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 .05  0 0 0 1.4 -.45'/></filter><rect width='300' height='300' filter='url(%23m)'/></svg>"),
+    /* vertical warp threads */
+    repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,10,.25) 0 1px, transparent 1px 2px),
+    /* horizontal weft */
+    repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);
+}
+
+/* ---------- shared fixed stage layers ---------- */
+.hero, .finder {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
   overflow: hidden;
-  background: url('assets/jeans-bg.svg') center/cover no-repeat;
-  position: relative;
-}
-
-/* Clickable "CUT!" Logo */
-.title-link {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 10;
-  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.title-link:hover {
-  transform: translate(-50%, -50%) scale(1.08) rotate(-2deg);
-}
-
-.main-title {
-  width: 320px; /* Adjust to match your PNG size */
-  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.45));
-}
-
-/* Shared Decor Styling (Gives patches realistic fabric depth) */
-.decor {
-  position: absolute;
-  width: 110px;
-  cursor: pointer;
-  filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.4));
-  transition: transform 0.3s ease;
-}
-
-/* 1. Spin Animation (Good for round buttons/stars) */
-.spin:hover {
-  animation: spinOnce 0.7s ease-in-out;
-}
-@keyframes spinOnce {
-  0% { transform: rotate(0deg) scale(1); }
-  50% { transform: rotate(180deg) scale(1.15); }
-  100% { transform: rotate(360deg) scale(1); }
-}
-
-/* 2. Scrapbook Wiggle (Stop-motion sticker feel) */
-.wiggle:hover {
-  animation: stickerWiggle 0.4s steps(2) infinite;
-}
-@keyframes stickerWiggle {
-  0% { transform: rotate(-6deg) scale(1.05); }
-  50% { transform: rotate(6deg) scale(1.05); }
-  100% { transform: rotate(-6deg) scale(1.05); }
-}
-
-/* 3. Tumble Effect */
-.tumble:hover {
-  transform: translateY(-12px) rotate(18deg) scale(1.1);
-}
-
-/* 4. Button Pop */
-.pop:hover {
-  transform: scale(1.2);
-}
-
-/* 5. Bounce Effect */
-.bounce:hover {
-  animation: patch-bounce 0.6s ease;
-}
-@keyframes patch-bounce {
-  0%, 100% { transform: translateY(0) scale(1); }
-  30%      { transform: translateY(-18px) scale(1.12); }
-  50%      { transform: translateY(4px) scale(0.95); }
-  70%      { transform: translateY(-8px) scale(1.05); }
-} 
-
-/* 6. Scrapbook Effect */
-.scrapbook:hover {
-  animation: patch-scrapbook 0.7s ease;
-}
-@keyframes patch-scrapbook {
-  0%   { transform: rotate(0) scale(1); filter: brightness(1); }
-  30%  { transform: rotate(-8deg) scale(1.15) translateY(-10px); filter: brightness(1.1); }
-  60%  { transform: rotate(6deg) scale(1.08) translateY(4px); }
-  100% { transform: rotate(0) scale(1); }
-}
-
-/* Repeating Lace Trim at Bottom */
-.lace-border {
-  position: absolute;
-  bottom: 0;
-  width: 100%;
-  height: 130px;
-  background: url('assets/lace-trim.png') repeat-x bottom left;
-  background-size: contain;
   pointer-events: none;
 }
 
-.slider-container {
-  height: 100vh;
-  width: 100vw;
-  overflow-y: scroll; /* Change to overflow-x: scroll + display: flex for sideways sliding */
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+/* ===========================================================
+   SECTION 1 : HOME
+   =========================================================== */
+.title {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(48vw, 680px);
+  min-width: 300px;
+  /* zoom out (toward the viewer) and vanish */
+  transform: translate(-50%, -50%) scale(calc(1 + var(--out) * 7));
+  opacity: max(0, calc(1 - var(--out) * 1.7));
+  will-change: transform, opacity;
+}
+.title svg { display: block; width: 100%; height: auto; overflow: visible; }
+.title img { display: block; width: 100%; height: auto; }
+
+/* every decoration patch */
+.patch {
+  position: absolute;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .55));
+  /* slide away along its own direction (--dx in vw, --dy in vh) */
+  transform:
+    translate(calc(var(--out) * var(--dx) * 1vw), calc(var(--out) * var(--dy) * 1vh))
+    rotate(calc(var(--r, 0deg) + var(--out) * var(--spin, 0deg)));
+  will-change: transform;
+}
+.patch svg { display: block; width: 100%; height: auto; overflow: visible; }
+.patch img { display: block; width: 100%; height: auto; }
+
+/* positions + sizes (relative to viewport) */
+.p-pin   { left: .5vw;  top: 0;     width: clamp(110px, 15vw, 220px); --r: 0deg;  --spin: -25deg; }
+.p-cloud { left: 4.5vw; top: 8vh;   width: clamp(110px, 16vw, 230px); --r: 0deg;  --spin: -10deg; }
+.p-leaf  { left: 52vw;  top: -1vh;  width: clamp(90px, 13vw, 190px);  --r: 4deg;  --spin: 25deg; }
+.p-berry { right: -.5vw; top: 2vh;  width: clamp(90px, 10vw, 150px);  --r: 12deg; --spin: 30deg; }
+.p-star  { left: 1vw;   top: 64vh;  width: clamp(110px, 14vw, 200px); --r: 0deg;  --spin: -40deg; }
+.p-clap  { left: 30vw;  top: 69vh;  width: clamp(120px, 14vw, 210px); --r: 4deg;  --spin: 20deg; }
+.p-rays  { right: 8vw;  top: 55vh;  width: clamp(80px, 9vw, 130px);   --r: 0deg;  --spin: 20deg; }
+.p-heart { right: 1.5vw; top: 70vh; width: clamp(60px, 7.5vw, 110px); --r: 0deg;  --spin: 35deg; }
+
+/* ===========================================================
+   SECTION 2 : SEARCH + FILTERS
+   =========================================================== */
+.finder.active { pointer-events: auto; }
+
+/* shared slide-in maths:
+   --t = this element's own progress (0 → 1), staggered by --d */
+.search, .folder {
+  --d: 0;
+  --t: clamp(0, calc((var(--in) - var(--d)) / (1 - var(--d))), 1);
+  transform: translate(
+      calc((1 - var(--t)) * var(--dx) * 1vw),
+      calc((1 - var(--t)) * var(--dy) * 1vh));
+  opacity: clamp(0, calc(var(--t) * 2), 1);
+  will-change: transform, opacity;
 }
 
-.filter-slide {
-  height: 100vh;
-  width: 100vw;
-  scroll-snap-align: start;
+/* ---------- search box ---------- */
+.search {
+  position: absolute;
+  left: 50%;
+  top: 15vh;
+  margin-left: calc(min(30vw, 340px) / -2);
+  width: min(30vw, 340px);
+  min-width: 250px;
+  margin-left: calc(max(min(30vw, 340px), 250px) / -2);
+  height: 56px;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  position: relative;
+  border: 3px solid #2a4a68;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(190, 215, 240, .35), 0 8px 14px rgba(0, 0, 0, .5);
 }
-
-/* Custom Backgrounds per Slide */
-.year-theme {
-  background: url('assets/year-bg.jpg') center/cover no-repeat #0b0b0d;
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  padding: 0 14px;
+  font: 500 1.15rem var(--font);
+  color: #1b2d44;
+  background: #fff;
 }
-
-.language-theme {
-  background-color: #f3eedc;
-}
-
-.filter-graphic {
-  max-width: 450px;
-  width: 80%;
+.search button {
+  width: 66px;
+  border: 0;
   cursor: pointer;
-  transition: transform 0.3s ease;
+  background: linear-gradient(#3b5e7f, #2c4a68);
+  display: grid;
+  place-items: center;
+  transition: filter .2s;
+}
+.search button:hover { filter: brightness(1.2); }
+.search button svg { width: 34px; height: 34px; }
+
+/* ---------- denim folders ---------- */
+.folder {
+  position: absolute;
+  width: clamp(150px, 15.4vw, 225px);
+  display: block;
+  filter: drop-shadow(0 10px 8px rgba(0,0,0,.5));
+  transition: filter .25s, translate .25s;
+}
+.folder img { display: block; width: 100%; height: auto; }
+.folder:hover { filter: drop-shadow(0 14px 10px rgba(0,0,0,.5)) brightness(1.12); translate: 0 -6px; }
+
+/* positions (matches the layout of the design) */
+.f-year     { left: 8.4vw;  top: 33vh; }
+.f-language { left: 40.8vw; top: 35vh; }
+.f-genre    { left: 75.2vw; top: 35vh; }
+.f-format   { left: 24vw;   top: 66vh; }
+.f-director { left: 58vw;   top: 66vh; }
+
+.f-year .d.star   { left: 9%; bottom: 10%; background: #f7b6d1; }
+.f-year .d.heart  { left: 6%; bottom: 8%; right: auto; width: 34px; height: 34px; background: #fbd1e2; clip-path: circle(50%); }
+.f-format .d.star { left: 2%; bottom: -8%; width: 56px; height: 56px; background: #b8a1ee; }
+.f-format .d.bead { right: 10%; bottom: 14%; top: auto; background: radial-gradient(circle at 35% 30%, #fff, #c5b6ee 50%, #8f7bd0); }
+
+/* ---------- small screens ---------- */
+@media (max-width: 700px) {
+  .title { width: 80vw; }
+  .search { top: 12vh; }
+  .f-year     { left: 8vw;  top: 28vh; }
+  .f-language { left: 52vw; top: 28vh; }
+  .f-genre    { left: 8vw;  top: 50vh; }
+  .f-format   { left: 52vw; top: 50vh; }
+  .f-director { left: 30vw; top: 72vh; }
+  .folder { width: 40vw; }
 }
 
-.filter-graphic:hover {
-  transform: scale(1.06);
+@media (prefers-reduced-motion: reduce) {
+  .title, .patch, .search, .folder { will-change: auto; }
 }
-
-
