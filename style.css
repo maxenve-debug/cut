@@ -92,6 +92,7 @@ body {
 .p-leaf  { left: 52vw;  top: -1vh;  width: clamp(90px, 13vw, 190px);  --r: 4deg;  --spin: 25deg; }
 .p-berry { right: -.5vw; top: 2vh;  width: clamp(90px, 10vw, 150px);  --r: 12deg; --spin: 30deg; }
 .p-star  { left: 1vw;   top: 64vh;  width: clamp(110px, 14vw, 200px); --r: 0deg;  --spin: -40deg; }
+.p-red   {left: .5vw;   top: 68vh;   width: clamp(60px, 7.5vw, 110px); --r: 0deg;  --spin: -40deg; }
 .p-clap  { left: 30vw;  top: 69vh;  width: clamp(120px, 14vw, 210px); --r: 4deg;  --spin: 20deg; }
 .p-rays  { right: 8vw;  top: 55vh;  width: clamp(80px, 9vw, 130px);   --r: 0deg;  --spin: 20deg; }
 .p-heart { right: 1.5vw; top: 70vh; width: clamp(60px, 7.5vw, 110px); --r: 0deg;  --spin: 35deg; }
@@ -168,11 +169,6 @@ body {
 .f-genre    { left: 75.2vw; top: 35vh; }
 .f-format   { left: 24vw;   top: 66vh; }
 .f-director { left: 58vw;   top: 66vh; }
-
-.f-year .d.star   { left: 9%; bottom: 10%; background: #f7b6d1; }
-.f-year .d.heart  { left: 6%; bottom: 8%; right: auto; width: 34px; height: 34px; background: #fbd1e2; clip-path: circle(50%); }
-.f-format .d.star { left: 2%; bottom: -8%; width: 56px; height: 56px; background: #b8a1ee; }
-.f-format .d.bead { right: 10%; bottom: 14%; top: auto; background: radial-gradient(circle at 35% 30%, #fff, #c5b6ee 50%, #8f7bd0); }
 
 /* ---------- small screens ---------- */
 @media (max-width: 700px) {
