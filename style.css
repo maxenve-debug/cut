@@ -95,7 +95,8 @@ body {
    --t = this element's own progress (0 → 1), staggered by --d */
 .search, .folder {
   --d: 0;
-  --t: clamp(0, calc((var(--in) - var(--d)) / (1 - var(--d))), 1);
+  --enter: clamp(0, calc((var(--in) - var(--d)) / (1 - var(--d))), 1);
+  --t: calc(var(--enter) * (1 - var(--o2)));
   transform: translate(
       calc((1 - var(--t)) * var(--dx) * 1vw),
       calc((1 - var(--t)) * var(--dy) * 1vh));
@@ -223,7 +224,7 @@ body {
   box-shadow: inset 0 0 40px rgba(0,0,0,.6);
 }
 .box-title { position: absolute; left: 50%; top: 6%; width: 52%; transform: translateX(-50%) rotate(-1deg); }
-.box-title svg { display: block; width: 100%; height: auto; overflow: visible; }
+.box-title img { display: block; width: 100%; height: auto; overflow: visible; }
 #pile { position: absolute; inset: 0; width: 100%; height: 100%; }
 .box.thud { animation: thud .26s ease-out; }
 @keyframes thud { 30% { transform: translateY(3px); } 60% { transform: translateY(-1px); } }
