@@ -169,7 +169,7 @@ body {
   .f-format   { left: 52vw; top: 50vh; }
   .f-director { left: 30vw; top: 72vh; }
   .folder { width: 40vw; }
-}
+} */
 
 @media (prefers-reduced-motion: reduce) {
   .title, .patch, .search, .folder { will-change: auto; }
@@ -185,7 +185,7 @@ body {
 
 .stage {
    position: absolute;
-   left: 50% top: 50%;
+   left: 50%; top: 50%;
    width: 1366px; height:768px;
    margin: -384px 0 0 -683px;
    transform: scale(var(--s));
