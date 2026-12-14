@@ -1,8 +1,14 @@
 /* ===========================================================
-   CUT!  –  section 3 : the archive
-   - type a title  → matching tickets appear (3 at a time, arrows for more)
-   - click a ticket → it flies into the box and joins the pile
-   - the pile is saved in this browser (localStorage)
+   CUT!  –  sections 2 + 3 : the archive
+
+   SECTION 3  (search NEW titles on TMDB)
+     - type a title  → matching tickets appear (3 at a time, arrows for more)
+     - click a ticket → it flies into the box and joins the pile
+   SECTION 2  (search what you've ALREADY watched)
+     - type a title / year / "film" / "series" → matches from your archive
+       appear as tickets, and the folders step aside until you clear the box
+
+   The archive is saved in this browser (localStorage).
 
    SET UP (one time):
      1. make a free account at https://www.themoviedb.org and create an API key
@@ -10,18 +16,18 @@
         into CONFIG.tmdbKey below.
      2. Anyone can read a key that sits in a web page.  That is fine for a
         personal site; for a public one point CONFIG.proxy at a tiny serverless
-        function that adds the key for you (see README notes in the chat).
+        function that adds the key for you.
    Without a key the page runs in DEMO mode with a small built-in title list.
    =========================================================== */
 (() => {
 'use strict';
 
 const CONFIG = {
-  tmdbKey: 'e08c52a7693cc90203297655a90c6c8a',  // ← paste your TMDB key / read-access token here
-  proxy:   '',                         // optional: e.g. '/api/tmdb' (your own proxy, no key needed here)
+  tmdbKey: 'e08c52a7693cc90203297655a90c6c8a',  // ← your TMDB key / read-access token
+  proxy:   '',                                  // optional: e.g. '/api/tmdb' (your own proxy, no key needed here)
   imageBase: 'https://image.tmdb.org/t/p/w342', // poster size
   perPage: 3,                                   // tickets shown at once (matches the 3 slots)
-  maxResults: 18,                               // 6 pages of 3
+  maxResults: 18,                               // 6 pages of 3 (section 3)
   live: 60,                                     // newest tickets kept as fully drawn slips
   storageKey: 'cut.archive.v1',
 };
@@ -37,15 +43,19 @@ const rng  = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Ma
 const pad2 = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 const MONTHS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+const niceDate = d => { const [y, m, dd] = d.split('-'); const mon = MONTHS[+m - 1] || ''; return `${+dd} ${mon.charAt(0)}${mon.slice(1).toLowerCase()} ${y}`; };
+const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+const kindOf = m => m === 'tv' ? 'series' : 'film';
 
 /* ---------- elements ---------- */
-const stageEl = $('#stage'), boxEl = $('.box'), pileEl = $('#pile');
-const form = $('#addForm'), input = $('#q'), statusEl = $('#status');
-const prevBtn = $('#prev'), nextBtn = $('#next'), pagesEl = $('#pages'), countEl = $('#count');
-const slots = $$('.slot');
+const archiveEl = $('.archive'), finderEl = $('.finder');
+const boxEl = $('.box'), pileEl = $('#pile'), countEl = $('#count');
+const addForm = $('#addForm'), addInput = $('#q'), addStatus = $('#status');          // section 3 (TMDB)
+const libForm = $('#libForm'), libInput = $('#libQ'), libStatus = $('#libStatus');    // section 2 (your archive)
+const slotTpl = $('#slotTpl'), rowTpl = $('#rowTpl');
 
-const say = (msg, warn = false) => { statusEl.textContent = msg; statusEl.classList.toggle('warn', warn); };
 const IDLE_MSG = 'type a title and your tickets appear below';
+const say = (msg, warn = false) => { addStatus.textContent = msg; addStatus.classList.toggle('warn', warn); };
 
 /* small "CUT!" heading inside the box (copy of the home title) */
 const homeTitle = $('.title img');
@@ -55,9 +65,13 @@ if (homeTitle) {
   $('#boxTitle').appendChild(clone);
 }
 
+/* the folders are placeholders until the filters exist: don't jump to the top of the page */
+$$('.folder').forEach(f => f.addEventListener('click', e => e.preventDefault()));
+
 /* ===========================================================
-   THE PILE  (canvas, unlimited entries, newest 60 drawn in full)
-   Logical size is the frame opening in stage px; the bitmap is 3x.
+   THE ARCHIVE DATA  +  THE PILE  (canvas, unlimited entries, newest 60 drawn in full)
+   Logical size is the frame opening; the bitmap is 3x.
+   An entry:  { k: 'movie:123', t: title, y: year, m: 'movie'|'tv', d: 'YYYY-MM-DD', p: poster path }
    =========================================================== */
 const W = 323, H = 487, S = 3;           // opening size, bitmap scale
 const TW = 112, TH = 60;                 // a watched-slip
@@ -187,7 +201,84 @@ function load() {
 }
 
 /* ===========================================================
-   SEARCH  (TMDB, or the little demo list when there is no key)
+   A ROW OF THREE TICKETS  (used by section 2 and section 3)
+   opts.interactive  can the tickets be clicked?
+   opts.describe(it) → { sub, when, saved, label }   what to print under / announce for a ticket
+   opts.onPick(it, slot)                              click handler (interactive rows)
+   =========================================================== */
+function TicketRow(host, { interactive, describe, onPick }) {
+  host.append(rowTpl.content.cloneNode(true));
+  host.classList.toggle('static', !interactive);
+  const prev = $('.prev', host), next = $('.next', host), pagesEl = $('.pages', host);
+  const slots = [0, 1, 2].map(n => {
+    const s = slotTpl.content.firstElementChild.cloneNode(true);
+    s.style.setProperty('--i', n);
+    s.disabled = !interactive;
+    s.addEventListener('click', () => { if (onPick && s._item && !s.classList.contains('empty')) onPick(s._item, s); });
+    host.append(s);
+    return s;
+  });
+  let items = [], page = 0;
+  const pageCount = () => Math.max(1, Math.ceil(items.length / CONFIG.perPage));
+
+  function fill(slot, item) {
+    const poster = $('.poster img', slot), ph = $('.ph', slot);
+    const [b, i, when] = $$('.cap > *', slot);
+    slot._item = item;
+    poster.classList.remove('on'); poster.onload = poster.onerror = null; poster.removeAttribute('src');
+    slot.classList.remove('saved', 'shake');
+    if (!item) {
+      slot.classList.add('empty'); slot.setAttribute('aria-label', 'Empty ticket slot');
+      ph.textContent = b.textContent = i.textContent = when.textContent = '';
+      return;
+    }
+    const d = describe(item);
+    slot.classList.remove('empty');
+    ph.textContent = item.t; ph.style.setProperty('--h', hash(item.t) % 360);
+    const path = item.poster || item.p;
+    if (path) {
+      poster.onload = () => poster.classList.add('on');
+      poster.onerror = () => poster.removeAttribute('src');
+      poster.src = CONFIG.imageBase + path;
+    }
+    b.textContent = item.t; i.textContent = d.sub; when.textContent = d.when || '';
+    slot.classList.toggle('saved', !!d.saved);
+    slot.setAttribute('aria-label', d.label);
+  }
+
+  function swap(slot, item, delay) {
+    const tk = $('.tk', slot), wasFilled = !slot.classList.contains('empty');
+    const tok = slot._tok = (slot._tok || 0) + 1;
+    setTimeout(async () => {
+      if (tok !== slot._tok) return;
+      if (wasFilled && !reduceMotion) {
+        try { await tk.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(88deg)' }], { duration: 140, easing: 'ease-in' }).finished; } catch (_) {}
+        if (tok !== slot._tok) return;
+      }
+      fill(slot, item);
+      if (item && !reduceMotion) tk.animate([{ transform: 'rotateY(-88deg) translateY(10px)' }, { transform: 'rotateY(0deg)' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    }, delay);
+  }
+
+  function render() {
+    slots.forEach((slot, n) => swap(slot, items[page * CONFIG.perPage + n] || null, n * 70));
+    prev.disabled = page <= 0;
+    next.disabled = page >= pageCount() - 1;
+    pagesEl.textContent = pageCount() > 1 ? `${page + 1} / ${pageCount()}` : '';
+  }
+  prev.addEventListener('click', () => { if (page > 0) { page--; render(); } });
+  next.addEventListener('click', () => { if (page < pageCount() - 1) { page++; render(); } });
+  render();
+
+  return {
+    set(list) { items = list; page = 0; render(); },                 // show a new list, from page 1
+    clear(slot) { slot._tok = (slot._tok || 0) + 1; fill(slot, null); },   // empty one slot right now
+    shake(slot) { slot.classList.remove('shake'); void slot.offsetWidth; slot.classList.add('shake'); },
+  };
+}
+
+/* ===========================================================
+   SECTION 3 : SEARCH NEW TITLES  (TMDB, or the little demo list when there is no key)
    =========================================================== */
 const DEMO_TITLES = [
   ['#Alive', 2020, 'movie'], ['Eternal Sunshine of the Spotless Mind', 2004, 'movie'], ['Frozen', 2013, 'movie'],
@@ -220,106 +311,65 @@ async function fetchResults(q, signal) {
     .slice(0, CONFIG.maxResults);
 }
 
-let results = [], page = 0, abortCtl = null, timer = null, lastQuery = '';
+const newRow = TicketRow($('#newRow'), {
+  interactive: true,
+  describe: it => {
+    const saved = have.has(it.k);
+    return {
+      sub: [it.y, kindOf(it.m)].filter(Boolean).join(' · '),
+      saved,
+      label: saved ? `${it.t} (${it.y}) is already in your archive` : `Add ${it.t} (${it.y}) to your archive`,
+    };
+  },
+  onPick: (item, slot) => {
+    if (have.has(item.k)) {                                          // same title twice → no second ticket
+      newRow.shake(slot);
+      say(`“${item.t}” is already in your archive ✓`, true);
+      return;
+    }
+    commit(item, slot);
+  },
+});
+
+let abortCtl = null, timer = null, lastQuery = '';
 
 async function runSearch(q) {
   q = q.trim();
   clearTimeout(timer);
   if (abortCtl) abortCtl.abort();
-  if (q.length < 2) { lastQuery = ''; results = []; page = 0; showPage(); say(IDLE_MSG); return; }
+  if (q.length < 2) { lastQuery = ''; newRow.set([]); say(IDLE_MSG); return; }
   if (q === lastQuery) return;
-  if (abortCtl) abortCtl.abort();
   lastQuery = q;
   abortCtl = new AbortController();
   say('looking…');
   try {
     const found = await fetchResults(q, abortCtl.signal);
     if (q !== lastQuery) return;
-    results = found; page = 0; showPage();
+    newRow.set(found);
     say(found.length ? (DEMO ? 'demo mode: add your TMDB key in archive.js for the full database' : 'pick your ticket') : `nothing found for “${q}”`, !found.length);
   } catch (err) {
     if (err.name === 'AbortError') return;
-    lastQuery = ''; results = []; showPage();
+    lastQuery = ''; newRow.set([]);
     say('couldn’t reach TMDB: check your key / connection', true);
   }
 }
 
-input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => runSearch(input.value), 280); });
-form.addEventListener('submit', e => { e.preventDefault(); lastQuery = ''; runSearch(input.value); });
-
-/* ===========================================================
-   THE THREE TICKETS
-   =========================================================== */
-function fillSlot(slot, item) {
-  const poster = $('.poster img', slot), ph = $('.ph', slot), b = $('.cap b', slot), i = $('.cap i', slot);
-  slot._item = item;
-  poster.classList.remove('on'); poster.onload = poster.onerror = null; poster.removeAttribute('src');
-  slot.classList.remove('saved', 'shake');
-  if (!item) {
-    slot.classList.add('empty'); slot.setAttribute('aria-label', 'Empty ticket slot'); b.textContent = i.textContent = ''; ph.textContent = ''; return;
-  }
-  slot.classList.remove('empty');
-  ph.textContent = item.t; ph.style.setProperty('--h', hash(item.t) % 360);
-  if (item.poster) {
-    poster.onload = () => poster.classList.add('on');
-    poster.onerror = () => poster.removeAttribute('src');
-    poster.src = CONFIG.imageBase + item.poster;
-  }
-  b.textContent = item.t;
-  i.textContent = [item.y, item.m === 'tv' ? 'series' : 'film'].filter(Boolean).join(' · ');
-  const saved = have.has(item.k);
-  slot.classList.toggle('saved', saved);
-  slot.setAttribute('aria-label', saved ? `${item.t} (${item.y}) is already in your archive` : `Add ${item.t} (${item.y}) to your archive`);
-}
-
-function swap(slot, item, delay) {
-  const tk = $('.tk', slot), wasFilled = !slot.classList.contains('empty');
-  const tok = slot._tok = (slot._tok || 0) + 1;
-  setTimeout(async () => {
-    if (tok !== slot._tok) return;
-    if (wasFilled && !reduceMotion) {
-      try { await tk.animate([{ transform: 'rotateY(0deg)' }, { transform: 'rotateY(88deg)' }], { duration: 140, easing: 'ease-in' }).finished; } catch (_) {}
-      if (tok !== slot._tok) return;
-    }
-    fillSlot(slot, item);
-    if (item && !reduceMotion) tk.animate([{ transform: 'rotateY(-88deg) translateY(10px)' }, { transform: 'rotateY(0deg)' }], { duration: 280, easing: 'cubic-bezier(.2,.8,.3,1)' });
-  }, delay);
-}
-
-function showPage() {
-  const total = Math.max(1, Math.ceil(results.length / CONFIG.perPage));
-  slots.forEach((slot, n) => swap(slot, results[page * CONFIG.perPage + n] || null, n * 70));
-  prevBtn.disabled = page <= 0;
-  nextBtn.disabled = page >= total - 1;
-  pagesEl.textContent = total > 1 ? `${page + 1} / ${total}` : '';
-}
-prevBtn.addEventListener('click', () => { if (page > 0) { page--; showPage(); } });
-nextBtn.addEventListener('click', () => { if ((page + 1) * CONFIG.perPage < results.length) { page++; showPage(); } });
+addInput.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => runSearch(addInput.value), 280); });
+addForm.addEventListener('submit', e => { e.preventDefault(); lastQuery = ''; runSearch(addInput.value); });
 
 /* ===========================================================
    CLICK → FLY INTO THE BOX
    =========================================================== */
-slots.forEach(slot => slot.addEventListener('click', () => {
-  const item = slot._item;
-  if (!item || slot.classList.contains('empty')) return;
-  if (have.has(item.k)) {                                            // same title twice → no second ticket
-    slot.classList.remove('shake'); void slot.offsetWidth; slot.classList.add('shake');
-    say(`“${item.t}” is already in your archive ✓`, true);
-    return;
-  }
-  commit(item, slot);
-}));
-
 function commit(item, slot) {
-  const e = { k: item.k, t: item.t, y: item.y, m: item.m, d: today() };
+  const e = { k: item.k, t: item.t, y: item.y, m: item.m, d: today(), p: item.poster || '' };
   const i = entries.length, pl = place(e, i);
   entries.push(e); have.add(e.k); save();
   const it = pushLive(e, pl, true);
 
-  const tk = $('.tk', slot);
-  const flight = reduceMotion ? null : fly(tk, e, pl);
-  fillSlot(slot, null);                                              // the picked slot clears
+  const flight = reduceMotion ? null : fly($('.tk', slot), e, pl);   // clone the ticket first…
+  newRow.clear(slot);                                                // …then the picked slot clears
   say(`added “${e.t}” to your archive`);
+  libRefresh();                                                      // section 2 now knows about it too
 
   const land = () => {
     it.hidden = false; renderPile(); updateCount();
@@ -328,27 +378,25 @@ function commit(item, slot) {
   if (flight) flight.finished.then(land, land); else land();
 }
 
-/* big ticket → small slip, over the frame and down into the opening */
+/* big ticket → small slip, over the frame and down into the opening (all in screen pixels) */
 function fly(tkEl, e, pl) {
-  const sr = stageEl.getBoundingClientRect(), s = sr.width / 1366;
-  const toStage = r => ({ x: (r.left + r.width / 2 - sr.left) / s, y: (r.top + r.height / 2 - sr.top) / s });
-  const a = toStage(tkEl.getBoundingClientRect());                   // start: centre of the ticket
-  const pr = pileEl.getBoundingClientRect();
-  const kx = pr.width / s / W;
-  const px0 = (pr.left - sr.left) / s, py0 = (pr.top - sr.top) / s;
-  const land = { x: px0 + pl.x * kx, y: py0 + pl.y * kx };           // landing centre in stage px
-  const hover = { x: land.x, y: (boxEl.getBoundingClientRect().top - sr.top) / s - 6 };
+  const tr = tkEl.getBoundingClientRect(), pr = pileEl.getBoundingClientRect(), br = boxEl.getBoundingClientRect();
+  const k = pr.width / W;                                            // pile unit → screen px
+  const a = { x: tr.left + tr.width / 2, y: tr.top + tr.height / 2 };         // start: centre of the ticket
+  const land = { x: pr.left + pl.x * k, y: pr.top + pl.y * k };               // landing centre
+  const hover = { x: land.x, y: br.top - 6 * k };
 
-  const BW = 162, BH = 372, MW = TW + 12, MH = TH + 12;
+  const BW = tkEl.offsetWidth, BH = tkEl.offsetHeight;               // layout size (ignores the hover tilt)
+  const MW = (TW + 12) * k, MH = (TH + 12) * k;
   const flyer = document.createElement('div');
   flyer.className = 'flyer'; flyer.style.width = BW + 'px'; flyer.style.height = BH + 'px';
   const big = tkEl.cloneNode(true); big.classList.add('fly-big'); big.style.transition = 'none'; big.style.opacity = '1';
-  const mini = document.createElement('canvas'); mini.width = MW * S; mini.height = MH * S;
+  const mini = document.createElement('canvas'); mini.width = (TW + 12) * S; mini.height = (TH + 12) * S;
   mini.style.cssText = `position:absolute;left:50%;top:50%;width:${MW}px;height:${MH}px;margin:${-MH / 2}px 0 0 ${-MW / 2}px`;
   const mg = mini.getContext('2d'); mg.scale(S, S);
-  const paint = () => { mg.clearRect(0, 0, MW, MH); drawSlip(mg, e, pl.paper, true, MW / 2, MH / 2, 0); };
+  const paint = () => { mg.clearRect(0, 0, TW + 12, TH + 12); drawSlip(mg, e, pl.paper, true, (TW + 12) / 2, (TH + 12) / 2, 0); };
   paint(); document.fonts && document.fonts.ready.then(paint);
-  flyer.append(big, mini); stageEl.appendChild(flyer);
+  flyer.append(big, mini); archiveEl.appendChild(flyer);
 
   const at = (p, rot) => `translate(${p.x - BW / 2}px, ${p.y - BH / 2}px) rotate(${rot}rad)`;
   const dur = 1500;
@@ -357,8 +405,8 @@ function fly(tkEl, e, pl) {
     { transform: at({ x: a.x - 40, y: a.y - 130 }, -.12),    offset: .16, easing: 'ease-in-out' },
     { transform: at(hover, pl.rot * .3 - .18),              offset: .40, easing: 'cubic-bezier(.55,0,1,.7)' },
     { transform: at(land, pl.rot),                          offset: .70, easing: 'cubic-bezier(.2,.6,.4,1)' },
-    { transform: at({ x: land.x, y: land.y - 9 }, pl.rot * 1.05), offset: .80, easing: 'ease-in' },
-    { transform: at({ x: land.x, y: land.y + 1.5 }, pl.rot), offset: .90, easing: 'ease-out' },
+    { transform: at({ x: land.x, y: land.y - 9 * k }, pl.rot * 1.05), offset: .80, easing: 'ease-in' },
+    { transform: at({ x: land.x, y: land.y + 1.5 * k }, pl.rot), offset: .90, easing: 'ease-out' },
     { transform: at(land, pl.rot),                          offset: 1 },
   ], { duration: dur, fill: 'forwards' });
 
@@ -380,14 +428,66 @@ function fly(tkEl, e, pl) {
   return anim;
 }
 
+/* ===========================================================
+   SECTION 2 : SEARCH WHAT YOU'VE ALREADY WATCHED
+   (looks only inside your archive: title, year, "film" or "series")
+   =========================================================== */
+const libRow = TicketRow($('#libRow'), {
+  interactive: false,
+  describe: e => ({
+    sub: [e.y, kindOf(e.m)].filter(Boolean).join(' · '),
+    when: `watched ${niceDate(e.d)}`,
+    saved: false,
+    label: `${e.t} (${e.y}), watched ${niceDate(e.d)}`,
+  }),
+});
+
+function goToAdd() {                                                 // scroll down to section 3 and focus its search bar
+  scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+  let tries = 0;
+  const t = setInterval(() => {
+    if (!archiveEl.inert) { clearInterval(t); addInput.focus({ preventScroll: true }); }
+    else if (++tries > 40) clearInterval(t);
+  }, 100);
+}
+
+function setLibStatus(text, withAdd = false) {
+  libStatus.textContent = text;
+  libStatus.classList.toggle('warn', withAdd);
+  if (withAdd) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'link'; b.textContent = 'add a title ↓';
+    b.addEventListener('click', goToAdd);
+    libStatus.append(b);
+  }
+}
+
+function libRefresh() {
+  const raw = libInput.value.trim();
+  finderEl.classList.toggle('searching', raw.length > 0);
+  if (!raw) { setLibStatus(''); libRow.set([]); return; }
+  const tokens = norm(raw).split(/\s+/);
+  const found = entries
+    .filter(e => { const hay = norm(`${e.t} ${e.y} ${e.m === 'tv' ? 'series tv show' : 'film movie'}`); return tokens.every(t => hay.includes(t)); })
+    .reverse();                                                      // most recently watched first
+  libRow.set(found);
+  if (found.length) setLibStatus(`${found.length} of your ${entries.length} ${entries.length === 1 ? 'title' : 'titles'}`);
+  else if (!entries.length) setLibStatus('your archive is empty — ', true);
+  else setLibStatus(`nothing you’ve watched matches “${raw}” — `, true);
+}
+
+libInput.addEventListener('input', libRefresh);
+libInput.addEventListener('keydown', e => { if (e.key === 'Escape') { libInput.value = ''; libRefresh(); } });
+libForm.addEventListener('submit', e => { e.preventDefault(); libRefresh(); });
+
 /* ---------- start ---------- */
-fillSlot(slots[0], null); fillSlot(slots[1], null); fillSlot(slots[2], null);
 load();
+libRefresh();
 if (document.fonts) document.fonts.ready.then(renderPile);
 say(DEMO ? 'demo mode: try “frozen”, “parasite”, “squid”…' : IDLE_MSG);
 
 window.cutArchive = {                                                // handy from the browser console
   entries: () => entries.slice(),
-  clear: () => { resetPile(); save(); updateCount(); },
+  clear: () => { resetPile(); save(); updateCount(); libRefresh(); },
 };
 })();
