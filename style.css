@@ -112,7 +112,6 @@ body {
   position: absolute;
   left: 50%;
   top: 15vh;
-  margin-left: calc(min(30vw, 340px) / -2);
   width: min(30vw, 340px);
   min-width: 250px;
   margin-left: calc(max(min(30vw, 340px), 250px) / -2);
