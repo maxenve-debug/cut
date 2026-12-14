@@ -72,105 +72,108 @@
 
 </main>
 
-<!-- ============ SECTION 2 : SEARCH + FILTERS ============ -->
-<section class="finder" aria-label="Search and filters">
+<!-- ============ SECTION 2 : SEARCH WHAT YOU'VE WATCHED + FILTERS ============ -->
+<section class="finder" aria-label="Search your watched titles and filters">
 
-  <form class="search" role="search" style="--dx:0; --dy:-60; --d:0" onsubmit="return false">
-    <input type="text" placeholder="" aria-label="Search">
+  <form class="search" id="libForm" role="search" style="--dx:0; --dy:-60; --d:0" autocomplete="off">
+    <input type="text" id="libQ" placeholder="search your watched titles" aria-label="Search the films and series you have watched" maxlength="80">
     <button type="submit" aria-label="Search">
       <svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="12" fill="none" stroke="#fff" stroke-width="5"/><path d="M29 29 L42 42" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
     </button>
   </form>
+  <p class="status lib-status" id="libStatus" role="status" style="--dx:0; --dy:-60; --d:.05"></p>
 
-  <a href="#" class="folder f-year"     style="--dx:-80; --dy:0;  --d:.10">
-    <img src="img/folder-year.png" alt="year">
-  </a>
-  <a href="#" class="folder f-language" style="--dx:0;   --dy:80; --d:.20">
-    <img src="img/folder-language.png" alt="language">
-  </a>
-  <a href="#" class="folder f-genre"    style="--dx:80;  --dy:0;  --d:.30">
-    <img src="img/folder-genre.png" alt="genre">
-  </a>
-  <a href="#" class="folder f-format"   style="--dx:-80; --dy:40; --d:.40">
-    <img src="img/folder-format.png" alt="format">
-  </a>
-  <a href="#" class="folder f-director" style="--dx:80;  --dy:40; --d:.50">
-    <img src="img/folder-directorcreator.png" alt="directorcreator">
-  </a>
-
-</section>
-
-
-<!-- ============ SECTION 3 : ARCHIVE ============ -->
-<section class="archive" aria-label="Your archive">
-  <div class="stage" id="stage">
-
-    <!-- the archive box (frame sits on top of the dark paper + the ticket pile) -->
-    <div class="box a-item" style="--dx:900; --dy:0; --d:0">
-      <div class="box-inner">
-        <div class="paper"></div>
-        <div class="box-title" id="boxTitle" aria-hidden="true"></div>
-        <canvas id="pile" aria-label="Pile of the tickets you have watched" role="img"></canvas>
-      </div>
-      <img class="frame" src="img/frame.png" alt="" draggable="false">
-      <div class="count" id="count" aria-live="polite">0 titles watched</div>
-    </div>
-
-    <!-- search -->
-    <form class="search add a-item" id="addForm" role="search" style="--dx:0; --dy:-420; --d:.12" autocomplete="off">
-      <input type="text" id="q" placeholder="type a film or series..." aria-label="Search a film or series you watched" maxlength="80">
-      <button type="submit" aria-label="Search">
-        <svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="12" fill="none" stroke="#fff" stroke-width="5"/><path d="M29 29 L42 42" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
-      </button>
-    </form>
-    <p class="status a-item" id="status" role="status" style="--dx:0; --dy:-420; --d:.18">type a title and your tickets appear below</p>
-
-    <!-- result tickets -->
-    <div class="tickets">
-      <button class="pg prev a-item" id="prev" type="button" aria-label="Previous results" style="--dx:900; --dy:0; --d:.3" disabled><svg viewBox="0 0 24 24"><path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button class="pg next a-item" id="next" type="button" aria-label="Next results" style="--dx:900; --dy:0; --d:.3" disabled><svg viewBox="0 0 24 24"><path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <span class="pages a-item" id="pages" style="--dx:900; --dy:0; --d:.3"></span>
-
-      <button class="slot empty a-item" data-i="0" type="button" style="--dx:900; --dy:0; --d:.18" aria-label="Empty ticket slot">
-        <span class="tk"><img class="tk-bg" src="img/ticket.png" alt="" draggable="false"><span class="poster"><span class="ph"></span><img alt="" draggable="false"></span><span class="stamp">✓ in archive</span></span>
-        <span class="cap"><b></b><i></i></span>
-      </button>
-      <button class="slot empty a-item" data-i="1" type="button" style="--dx:900; --dy:0; --d:.28" aria-label="Empty ticket slot">
-        <span class="tk"><img class="tk-bg" src="img/ticket.png" alt="" draggable="false"><span class="poster"><span class="ph"></span><img alt="" draggable="false"></span><span class="stamp">✓ in archive</span></span>
-        <span class="cap"><b></b><i></i></span>
-      </button>
-      <button class="slot empty a-item" data-i="2" type="button" style="--dx:900; --dy:0; --d:.38" aria-label="Empty ticket slot">
-        <span class="tk"><img class="tk-bg" src="img/ticket.png" alt="" draggable="false"><span class="poster"><span class="ph"></span><img alt="" draggable="false"></span><span class="stamp">✓ in archive</span></span>
-        <span class="cap"><b></b><i></i></span>
-      </button>
-    </div>
-
-    <p class="credit a-item" style="--dx:0; --dy:200; --d:.4">Film &amp; series data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  <!-- filters (slide away while a search is active) -->
+  <div class="folders">
+    <a href="#" class="folder f-year"     style="--dx:-80; --dy:0;  --d:.10">
+      <img src="img/folder-year.png" alt="year">
+    </a>
+    <a href="#" class="folder f-language" style="--dx:0;   --dy:80; --d:.20">
+      <img src="img/folder-language.png" alt="language">
+    </a>
+    <a href="#" class="folder f-genre"    style="--dx:80;  --dy:0;  --d:.30">
+      <img src="img/folder-genre.png" alt="genre">
+    </a>
+    <a href="#" class="folder f-format"   style="--dx:-80; --dy:40; --d:.40">
+      <img src="img/folder-format.png" alt="format">
+    </a>
+    <a href="#" class="folder f-director" style="--dx:80;  --dy:40; --d:.50">
+      <img src="img/folder-directorcreator.png" alt="directorcreator">
+    </a>
   </div>
+
+  <!-- matches from your archive (same ticket row as section 3, filled by archive.js) -->
+  <div class="results" style="--dx:0; --dy:60; --d:.20">
+    <div class="results-inner"><div class="row" id="libRow"></div></div>
+  </div>
+
+</section>
+
+<!-- ============ SECTION 3 : ARCHIVE + SEARCH NEW TITLES (TMDB) ============ -->
+<section class="archive" aria-label="Your archive">
+
+  <!-- the archive box (frame sits on top of the dark paper + the ticket pile) -->
+  <div class="box a-item" style="--dx:-70; --dy:0; --d:0">
+    <div class="box-inner">
+      <div class="paper"></div>
+      <div class="box-title" id="boxTitle" aria-hidden="true"></div>
+      <canvas id="pile" aria-label="Pile of the tickets you have watched" role="img"></canvas>
+    </div>
+    <img class="frame" src="img/frame.png" alt="" draggable="false">
+    <div class="count" id="count" aria-live="polite">0 titles watched</div>
+  </div>
+
+  <form class="search add a-item" id="addForm" role="search" style="--dx:0; --dy:-60; --d:.12" autocomplete="off">
+    <input type="text" id="q" placeholder="search a new title" aria-label="Search TMDB for a film or series you watched" maxlength="80">
+    <button type="submit" aria-label="Search">
+      <svg viewBox="0 0 48 48"><circle cx="20" cy="20" r="12" fill="none" stroke="#fff" stroke-width="5"/><path d="M29 29 L42 42" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>
+    </button>
+  </form>
+  <p class="status a-item" id="status" role="status" style="--dx:0; --dy:-60; --d:.18">type a title and your tickets appear below</p>
+
+  <!-- result tickets (built by archive.js from the templates below) -->
+  <div class="row" id="newRow"></div>
+
+  <p class="credit a-item" style="--dx:0; --dy:25; --d:.4">Film &amp; series data from TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
 </section>
 
 
+<!-- ============ TICKET TEMPLATES (used by both rows) ============ -->
+<template id="slotTpl">
+  <button class="slot a-item empty" type="button" aria-label="Empty ticket slot">
+    <span class="tk">
+      <img class="tk-bg" src="img/ticket.png" alt="" draggable="false">
+      <span class="poster"><span class="ph"></span><img alt="" draggable="false"></span>
+      <span class="stamp">✓ in archive</span>
+    </span>
+    <span class="cap"><b></b><i></i><i class="when"></i></span>
+  </button>
+</template>
 
-  
+<template id="rowTpl">
+  <button class="pg prev a-item" type="button" aria-label="Previous results" disabled><svg viewBox="0 0 24 24"><path d="M15 4 L7 12 L15 20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="pg next a-item" type="button" aria-label="Next results" disabled><svg viewBox="0 0 24 24"><path d="M9 4 L17 12 L9 20" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <span class="pages a-item"></span>
+</template>
+
+
 <script>
-/* Scroll drives two progress values (0 → 1), eased + smoothed:
-   --out : section 1 leaving (CUT! zooms out, patches slide away)
-   --in  : section 2 arriving (search + folders slide in) 
-   --o2   : section 2 leaving (they slide back out the way they came)
-   --in3  : section 3 arriving (box, search and tickets slide in)  */
+/* One scroll value (0 → 1) is split into four overlapping phases, each eased + smoothed:
+   --out : section 1 leaving   (CUT! zooms out, patches slide away)
+   --in  : section 2 arriving  (search + folders slide in)
+   --o2  : section 2 leaving   (they slide back out the way they came)
+   --in3 : section 3 arriving  (box, search and tickets slide in)          */
 (function () {
-  const root = document.documentElement;
-  const finder = document.querySelector('.finder');
+  const root    = document.documentElement;
+  const finder  = document.querySelector('.finder');
   const archive = document.querySelector('.archive');
-  const stage = document.getElementById('stage');
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const ease  = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;   // easeInOutCubic
-  const seg   = (v, a, b) => ease(clamp((v - a) / (b - a)));   // ← new
+  const seg   = (v, a, b) => ease(clamp((v - a) / (b - a)));
   let target = 0, current = 0;
 
-  finder.inert = true;
+  finder.inert = archive.inert = true;
 
-  const fit = () => root.style.setProperty('--s', Math.min(innerWidth / 1366, innerHeight / 768).toFixed(4));
   const read = () => {
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     target = clamp(scrollY / max);
@@ -190,8 +193,8 @@
     requestAnimationFrame(frame);
   };
   addEventListener('scroll', read, { passive: true });
-  addEventListener('resize', () => { fit(); read(); });
-  fit(); read(); frame();
+  addEventListener('resize', read);
+  read(); frame();
 })();
 </script>
 <script src="archive.js"></script>
