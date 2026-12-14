@@ -163,7 +163,7 @@ body {
 .f-director { left: 58vw;   top: 66vh; }
 
 /* ---------- small screens ---------- */
-/* @media (max-width: 700px) {
+ @media (max-width: 700px) {
   .title { width: 80vw; }
   .search { top: 12vh; }
   .f-year     { left: 8vw;  top: 28vh; }
@@ -172,7 +172,7 @@ body {
   .f-format   { left: 52vw; top: 50vh; }
   .f-director { left: 30vw; top: 72vh; }
   .folder { width: 40vw; }
-} */
+} 
 
 @media (prefers-reduced-motion: reduce) {
   .title, .patch, .search, .folder { will-change: auto; }
