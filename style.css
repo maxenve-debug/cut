@@ -3,19 +3,27 @@
    Layers (back → front):
    1. .denim        fixed background, never moves
    2. .hero         fixed section 1  (leaves as you scroll)
-   3. .finder       fixed section 2  (arrives as you scroll)
+   3. .finder       fixed section 2  (search what you've watched + filters)
+   4. .archive      fixed section 3  (the box + search new titles)
    Scroll progress arrives from the small script as:
-     --out  (0 → 1)  hero leaving
-     --in   (0 → 1)  finder arriving
+     --out  (0 → 1)  section 1 leaving
+     --in   (0 → 1)  section 2 arriving
+     --o2   (0 → 1)  section 2 leaving
+     --in3  (0 → 1)  section 3 arriving
    =========================================================== */
 
 :root {
   --out: 0;
   --in: 0;
-  --o2:0;
-  --in3:0;
-  --s:1;
+  --o2: 0;
+  --in3: 0;
   --font: "Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
+
+  /* shared sizes */
+  --sw: clamp(250px, 30vw, 340px);      /* search bar width (both sections) */
+  --tw: min(11.86vw, 21.1vh);           /* ticket width  (both ticket rows) */
+  --th: calc(var(--tw) * 2.2963);       /* ticket height (ticket.png ratio) */
+  --pg: clamp(34px, 3.4vw, 54px);       /* paging arrow size */
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -27,16 +35,15 @@ body {
   overflow-x: hidden;
 }
 
-/* gives the page something to scroll through */
-.scroll-space { height: 260vh; }
+/* gives the page something to scroll through (4 phases need room to breathe) */
+.scroll-space { height: 520vh; }
 
 /* ---------- 1. DENIM BACKGROUND (static) ---------- */
 .denim {
   position: fixed;
   inset: 0;
   z-index: 0;
-  background-color: #1b2347;
-  background: url("img/denim.jpg") center / cover;
+  background: #1b2347 url("img/denim.jpg") center / cover;
 }
 
 /* ---------- shared fixed stage layers ---------- */
@@ -62,7 +69,6 @@ body {
   opacity: max(0, calc(1 - var(--out) * 1.1));
   will-change: transform, opacity;
 }
-.title svg { display: block; width: 100%; height: auto; overflow: visible; }
 .title img { display: block; width: 100%; height: auto; }
 
 /* every decoration patch */
@@ -75,7 +81,6 @@ body {
     rotate(calc(var(--r, 0deg) + var(--out) * var(--spin, 0deg)));
   will-change: transform;
 }
-.patch svg { display: block; width: 100%; height: auto; overflow: visible; }
 .patch img { display: block; width: 100%; height: auto; }
 
 /* positions + sizes (relative to viewport) */
@@ -84,37 +89,46 @@ body {
 .p-leaf  { left: 52vw;  top: -1vh;  width: clamp(90px, 13vw, 190px);  --r: 4deg;  --spin: 25deg; }
 .p-berry { right: 1vw; top: 2vh;  width: clamp(90px, 10vw, 150px);  --r: 12deg; --spin: 30deg; }
 .p-star  { left: 4vw;   top: 60vh;  width: clamp(100px, 13vw, 200px); --r: 0deg;  --spin: -40deg; }
-.p-red   {left: .5vw;   top: 74vh;   width: clamp(60px, 7.5vw, 110px); --r: 0deg;  --spin: -40deg; }
+.p-red   { left: .5vw;  top: 74vh;  width: clamp(60px, 7.5vw, 110px); --r: 0deg;  --spin: -40deg; }
 .p-clap  { left: 30vw;  top: 70vh;  width: clamp(120px, 14vw, 210px); --r: 4deg;  --spin: 20deg; }
-.p-rays  { right: 14vw;  top: 66vh;  width: clamp(100px, 13vw, 130px);   --r: 0deg;  --spin: 20deg; }
-.p-heart { right: 6vw; top: 79vh; width: clamp(90px, 9vw, 140px); --r: 0deg;  --spin: 35deg; }
+.p-rays  { right: 14vw; top: 66vh;  width: clamp(100px, 13vw, 130px); --r: 0deg;  --spin: 20deg; }
+.p-heart { right: 6vw;  top: 79vh;  width: clamp(90px, 9vw, 140px);   --r: 0deg;  --spin: 35deg; }
 
 /* ===========================================================
-   SECTION 2 : SEARCH + FILTERS
+   SHARED SLIDE-IN / SLIDE-OUT  (sections 2 and 3 use the same maths)
+   --t = this element's own progress (0 → 1), staggered by --d.
+   Each element arrives from its own direction: --dx in vw, --dy in vh.
    =========================================================== */
-.finder.active { pointer-events: auto; }
-
-/* shared slide-in maths:
-   --t = this element's own progress (0 → 1), staggered by --d */
-.search, .folder {
-  --d: 0;
-  --enter: clamp(0, calc((var(--in) - var(--d)) / (1 - var(--d))), 1);
-  --t: calc(var(--enter) * (1 - var(--o2)));
+.search, .folder, .results, .lib-status,
+.archive .a-item {
   transform: translate(
       calc((1 - var(--t)) * var(--dx) * 1vw),
       calc((1 - var(--t)) * var(--dy) * 1vh));
   opacity: clamp(0, calc(var(--t) * 2), 1);
   will-change: transform, opacity;
 }
+/* section 2: arrives with --in, leaves again with --o2 */
+.search, .folder, .results, .lib-status {
+  --d: 0;
+  --enter: clamp(0, calc((var(--in) - var(--d)) / (1 - var(--d))), 1);
+  --t: calc(var(--enter) * (1 - var(--o2)));
+}
+/* section 3: arrives with --in3 */
+.archive .a-item {
+  --t: clamp(0, calc((var(--in3) - var(--d, 0)) / (1 - var(--d, 0))), 1);
+}
 
-/* ---------- search box ---------- */
+/* ===========================================================
+   SHARED PIECES
+   =========================================================== */
+
+/* ---------- search bar (section 2 = your archive, section 3 = TMDB) ---------- */
 .search {
   position: absolute;
-  left: 50%;
+  left: var(--cx, 50%);
   top: 15vh;
-  width: min(30vw, 340px);
-  min-width: 250px;
-  margin-left: calc(max(min(30vw, 340px), 250px) / -2);
+  width: var(--sw);
+  margin-left: calc(var(--sw) / -2);
   height: 56px;
   display: flex;
   border: 3px solid #2a4a68;
@@ -132,6 +146,8 @@ body {
   color: #1b2d44;
   background: #fff;
 }
+.search input { text-overflow: ellipsis; }
+.search input::placeholder { color: #9aa9b8; }
 .search button {
   width: 66px;
   border: 0;
@@ -144,7 +160,131 @@ body {
 .search button:hover { filter: brightness(1.2); }
 .search button svg { width: 34px; height: 34px; }
 
+/* one-line message under a search bar */
+.status {
+  position: absolute;
+  left: var(--cx, 50%);
+  top: calc(15vh + 56px + 12px);
+  width: calc(var(--sw) * 1.7);
+  margin-left: calc(var(--sw) * -.85);
+  text-align: center;
+  font: 500 15px var(--font);
+  color: #cfe0ee;
+  text-shadow: 0 2px 6px rgba(0,0,0,.7);
+}
+.status.warn { color: #ffd6a0; }
+.status .link {
+  border: 0; background: none; padding: 0; margin-left: 4px; cursor: pointer;
+  font: inherit; color: #ffe2b8; text-decoration: underline; text-underline-offset: 3px;
+}
+.status .link:hover { color: #fff; }
+
+/* ---------- a row of three tickets (+ arrows) ----------
+   position comes from three variables set by whoever uses the row:
+   --cx0 centre of the first ticket · --gap distance between tickets · --row-top           */
+.row {
+  position: absolute;
+  left: 0; top: 0; width: 0; height: 0;      /* zero-size: children are placed against the screen */
+}
+.slot {
+  position: absolute;
+  top: var(--row-top);
+  left: calc(var(--cx0) + var(--i, 0) * var(--gap) - var(--tw) / 2);
+  width: var(--tw);
+  border: 0; padding: 0; background: none; font: inherit; color: inherit;
+  cursor: pointer; perspective: 800px; text-align: center;
+}
+.slot:focus-visible { outline: 3px dashed #cfe0ee; outline-offset: 6px; border-radius: 8px; }
+
+.tk {
+  position: relative; display: block; width: var(--tw); height: var(--th);
+  filter: drop-shadow(0 10px 8px rgba(0,0,0,.5));
+  transition: transform .25s ease, opacity .3s;
+  transform-origin: 50% 60%;
+}
+.slot:not(.empty):hover .tk, .slot:not(.empty):focus-visible .tk { transform: translateY(-10px) rotate(-1.5deg); }
+.tk-bg { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.poster {
+  position: absolute; overflow: hidden; background: #cfd8e3;
+  left: 7.69%; top: 4.86%; width: 88.85%; height: 65.16%;      /* the window in ticket.png */
+}
+.poster img, .poster .ph { position: absolute; inset: 0; width: 100%; height: 100%; }
+.poster img { object-fit: cover; opacity: 0; transition: opacity .35s; }
+.poster img.on { opacity: 1; }
+.poster .ph {
+  display: grid; place-items: center; padding: 6%; text-align: center;
+  font: 700 calc(var(--tw) * .123) / 1.1 var(--font); color: #fff7e8; text-shadow: 0 2px 6px rgba(0,0,0,.5);
+  background: linear-gradient(160deg, hsl(var(--h, 210) 55% 62%), hsl(calc(var(--h, 210) + 40) 50% 30%));
+}
+.slot.empty { cursor: default; }
+.slot.empty .tk { opacity: .38; }
+.slot.empty .poster .ph, .slot.empty .poster img { opacity: 0; }
+.slot.empty .poster { background: transparent; }
+.slot.empty .cap { opacity: 0; }
+
+/* a row that only displays (section 2): no lift, no pointer */
+.row.static .slot { cursor: default; }
+.row.static .slot:hover .tk { transform: none; }
+.row.static .slot.empty .tk { opacity: 0; }          /* no ghost tickets when a search has fewer than 3 matches */
+
+.stamp {
+  position: absolute; left: 50%; top: 44%; display: none;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  padding: .22em .6em; border: 3px solid #f6efe3; border-radius: 6px;
+  font: 700 calc(var(--tw) * .105) var(--font); letter-spacing: .5px; color: #f6efe3;
+  background: rgba(20, 40, 70, .72); white-space: nowrap;
+}
+.slot.saved .stamp { display: block; }
+.slot.saved .poster { filter: grayscale(.5) brightness(.8); }
+
+.cap { display: block; margin-top: calc(var(--tw) * .075); transition: opacity .3s; }
+.cap b {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font: 600 max(12px, calc(var(--tw) * .1)) / 1.15 var(--font); color: #f2eadf; text-shadow: 0 2px 6px rgba(0,0,0,.7);
+}
+.cap i {
+  display: block; margin-top: 3px; font-style: normal;
+  font: 500 max(11px, calc(var(--tw) * .08)) var(--font); color: #b9cde0;
+}
+.cap i.when:empty { display: none; }
+
+.slot.shake .tk { animation: shake .45s; }
+@keyframes shake { 20%,60% { transform: translateX(-7px) rotate(-1.5deg); } 40%,80% { transform: translateX(7px) rotate(1.5deg); } }
+
+/* paging arrows + "1 / 3" */
+.pg {
+  position: absolute;
+  top: calc(var(--row-top) + var(--th) / 2 - var(--pg) / 2);
+  width: var(--pg); height: var(--pg); border-radius: 50%;
+  border: 2px dashed rgba(255,255,255,.65);
+  background: #2f5f92; color: #e5f0fa; cursor: pointer; display: grid; place-items: center;
+  box-shadow: 0 6px 10px rgba(0,0,0,.5); transition: filter .2s, opacity .3s;
+}
+.pg svg { width: 48%; height: 48%; }
+.pg.prev { left: calc(var(--cx0) - var(--gap) * .5 - var(--pg) / 2); }
+.pg.next { left: calc(var(--cx0) + var(--gap) * 2.5 - var(--pg) / 2); }
+.pg:hover:not(:disabled) { filter: brightness(1.25); }
+.pg:disabled { opacity: 0 !important; pointer-events: none; }
+.pg:focus-visible { outline: 3px solid #cfe0ee; outline-offset: 3px; }
+.pages {
+  position: absolute;
+  left: calc(var(--cx0) - var(--tw) / 2);
+  width: calc(var(--gap) * 2 + var(--tw));
+  top: calc(var(--row-top) - 4vh);
+  text-align: center;
+  font: 600 14px var(--font); letter-spacing: 1.5px; color: #9fb6cc;
+}
+
+/* ===========================================================
+   SECTION 2 : SEARCH WHAT YOU'VE WATCHED + FILTERS
+   =========================================================== */
+.finder.active { pointer-events: auto; }
+.finder .row { --cx0: 33vw; --gap: 17vw; --row-top: 31vh; }
+
 /* ---------- denim folders ---------- */
+.folders, .results, .results-inner {
+  position: absolute; left: 0; top: 0; width: 0; height: 0;       /* zero-size wrappers */
+}
 .folder {
   position: absolute;
   width: clamp(150px, 15.4vw, 225px);
@@ -162,49 +302,43 @@ body {
 .f-format   { left: 24vw;   top: 66vh; }
 .f-director { left: 58vw;   top: 66vh; }
 
-/* ---------- small screens ---------- */
- @media (max-width: 700px) {
-  .title { width: 80vw; }
-  .search { top: 12vh; }
-  .f-year     { left: 8vw;  top: 28vh; }
-  .f-language { left: 52vw; top: 28vh; }
-  .f-genre    { left: 8vw;  top: 50vh; }
-  .f-format   { left: 52vw; top: 50vh; }
-  .f-director { left: 30vw; top: 72vh; }
-  .folder { width: 40vw; }
-} 
-
-@media (prefers-reduced-motion: reduce) {
-  .title, .patch, .search, .folder { will-change: auto; }
+/* while a search is active the folders step aside and the matching tickets come up */
+.folders {
+  transition: opacity .3s, translate .4s cubic-bezier(.4, 0, .6, 1), visibility 0s;
+}
+.finder.searching .folders {
+  opacity: 0; visibility: hidden; translate: 0 14vh;
+  transition: opacity .3s, translate .4s cubic-bezier(.4, 0, .6, 1), visibility 0s .4s;
+}
+.results-inner {
+  opacity: 0; visibility: hidden; translate: 0 10vh;
+  transition: opacity .3s, translate .4s cubic-bezier(.4, 0, .6, 1), visibility 0s .4s;
+}
+.finder.searching .results-inner {
+  opacity: 1; visibility: visible; translate: 0 0;
+  transition: opacity .35s .15s, translate .5s .15s cubic-bezier(.2, .8, .3, 1), visibility 0s;
 }
 
 /* ===========================================================
-   SECTION 3 : ARCHIVE  (box + search + result tickets)
-   Built on a fixed 1366 x 768 "stage" that is scaled to fit
-   the window (--s, set by the script), so the layout always
-   matches the design.
+   SECTION 3 : ARCHIVE  (box + search new titles)
    =========================================================== */
 .archive.active { pointer-events: auto; }
-
-.stage {
-   position: absolute;
-   left: 50%; top: 50%;
-   width: 1366px; height:768px;
-   margin: -384px 0 0 -683px;
-   transform: scale(var(--s));
-   transform-origin: center;
+.archive {
+  --cx: 69.5vw;                                   /* the right-hand column is centred here */
 }
+.archive .row { --cx0: 52.5vw; --gap: 17vw; --row-top: 34.9vh; }
 
-/* slide-in (stage px): each item arrives from its own side, staggered by --d */
-.a-item {
-  --d: 0;
-  --t: clamp(0, calc((var(--in3) - var(--d)) / (1 - var(--d))), 1);
-  translate: calc((1 - var(--t)) * var(--dx) * 1px) calc((1 - var(--t)) * var(--dy) * 1px);
-  opacity: clamp(0, calc(var(--t) * 2), 1);
-}
+/* everything in the right column enters from the right, staggered */
+.archive .slot { --dx: 70; --dy: 0; --d: calc(.18 + var(--i) * .10); }
+.archive .pg, .archive .pages { --dx: 70; --dy: 0; --d: .3; }
 
 /* ---------- the box ---------- */
-.box { position: absolute; left: 78px; top: 79px; width: 451px; height: 609px; }
+.box {
+  position: absolute;
+  left: 5.71vw; top: 10.29vh;
+  width: min(33vw, 58.7vh);
+  aspect-ratio: 451 / 609;                        /* frame.png ratio */
+}
 .frame {
   position: absolute; inset: 0; width: 100%; height: 100%;
   z-index: 3; pointer-events: none; user-select: none;
@@ -226,110 +360,60 @@ body {
   box-shadow: inset 0 0 40px rgba(0,0,0,.6);
 }
 .box-title { position: absolute; left: 50%; top: 6%; width: 52%; transform: translateX(-50%) rotate(-1deg); }
-.box-title img { display: block; width: 100%; height: auto; overflow: visible; }
+.box-title img { display: block; width: 100%; height: auto; }
 #pile { position: absolute; inset: 0; width: 100%; height: 100%; }
 .box.thud { animation: thud .26s ease-out; }
-@keyframes thud { 30% { transform: translateY(3px); } 60% { transform: translateY(-1px); } }
+@keyframes thud { 30% { translate: 0 3px; } 60% { translate: 0 -1px; } }
 
 .count {
   position: absolute; left: 0; right: 0; bottom: -34px;
   text-align: center; font: 600 15px var(--font); letter-spacing: .5px;
   color: #cfe0ee; text-shadow: 0 2px 6px rgba(0,0,0,.6);
 }
-/* ---------- search (re-uses the .search look from section 2) ---------- */
-.archive .search.add {
-  left: 780px; top: 118px; margin: 0; width: 335px; min-width: 0; height: 66px;
-  transform: none;
-}
-.archive .search.add input { font-size: 1.3rem; }
-.archive .search.add input::placeholder { color: #9aa9b8; }
-.status {
-  position: absolute; left: 780px; top: 194px; width: 520px;
-  font: 500 15px var(--font); color: #cfe0ee; text-shadow: 0 2px 6px rgba(0,0,0,.7);
-}
-.status.warn { color: #ffd6a0; }
-
-/* ---------- result tickets ---------- */
-.slot {
-  position: absolute; top: 268px; width: 162px; height: 420px;
-  border: 0; padding: 0; background: none; font: inherit; color: inherit;
-  cursor: pointer; perspective: 800px; text-align: center;
-}
-.slot[data-i="0"] { left: 636px; }
-.slot[data-i="1"] { left: 868px; }
-.slot[data-i="2"] { left: 1100px; }
-.slot:focus-visible { outline: 3px dashed #cfe0ee; outline-offset: 6px; border-radius: 8px; }
-
-.tk {
-  position: relative; display: block; width: 162px; height: 372px;
-  filter: drop-shadow(0 10px 8px rgba(0,0,0,.5));
-  transition: transform .25s ease, opacity .3s;
-  transform-origin: 50% 60%;
-}
-.slot:not(.empty):hover .tk, .slot:not(.empty):focus-visible .tk { transform: translateY(-10px) rotate(-1.5deg); }
-.tk-bg { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
-.poster {
-  position: absolute; overflow: hidden; background: #cfd8e3;
-  left: 7.69%; top: 4.86%; width: 88.85%; height: 65.16%;
-}
-.poster img, .poster .ph { position: absolute; inset: 0; width: 100%; height: 100%; }
-.poster img { object-fit: cover; opacity: 0; transition: opacity .35s; }
-.poster img.on { opacity: 1; }
-.poster .ph {
-  display: grid; place-items: center; padding: 10px; text-align: center;
-  font: 700 20px/1.1 var(--font); color: #fff7e8; text-shadow: 0 2px 6px rgba(0,0,0,.5);
-  background: linear-gradient(160deg, hsl(var(--h, 210) 55% 62%), hsl(calc(var(--h, 210) + 40) 50% 30%));
-}
-.slot.empty { cursor: default; }
-.slot.empty .tk { opacity: .38; }
-.slot.empty .poster .ph, .slot.empty .poster img { opacity: 0; }
-.slot.empty .poster { background: transparent; }
-.slot.empty .cap { opacity: 0; }
-
-.stamp {
-  position: absolute; left: 50%; top: 44%; display: none;
-  transform: translate(-50%, -50%) rotate(-12deg);
-  padding: 4px 10px; border: 3px solid #f6efe3; border-radius: 6px;
-  font: 700 17px var(--font); letter-spacing: .5px; color: #f6efe3;
-  background: rgba(20, 40, 70, .72); white-space: nowrap;
-}
-.slot.saved .stamp { display: block; }
-.slot.saved .poster { filter: grayscale(.5) brightness(.8); }
-
-.cap { display: block; margin-top: 12px; transition: opacity .3s; }
-.cap b {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  font: 600 16px/1.15 var(--font); color: #f2eadf; text-shadow: 0 2px 6px rgba(0,0,0,.7);
-}
-.cap i { display: block; margin-top: 3px; font: 500 13px var(--font); font-style: normal; color: #b9cde0; }
-
-.slot.shake .tk { animation: shake .45s; }
-@keyframes shake { 20%,60% { transform: translateX(-7px) rotate(-1.5deg); } 40%,80% { transform: translateX(7px) rotate(1.5deg); } }
-
-/* paging arrows */
-.pg {
-  position: absolute; top: 410px; width: 46px; height: 46px; border-radius: 50%;
-  border: 2px dashed rgba(255,255,255,.65);
-  background: #2f5f92; color: #e5f0fa; cursor: pointer; display: grid; place-items: center;
-  box-shadow: 0 6px 10px rgba(0,0,0,.5); transition: filter .2s, opacity .3s;
-}
-.pg svg { width: 22px; height: 22px; }
-.pg.prev { left: 578px; }
-.pg.next { left: 1292px; }
-.pg:hover:not(:disabled) { filter: brightness(1.25); }
-.pg:disabled { opacity: 0 !important; pointer-events: none; }
-.pg:focus-visible { outline: 3px solid #cfe0ee; outline-offset: 3px; }
-.pages {
-  position: absolute; left: 636px; width: 626px; top: 238px; text-align: center;
-  font: 600 14px var(--font); letter-spacing: 1.5px; color: #9fb6cc;
-}
 
 .credit {
-  position: absolute; left: 600px; width: 740px; top: 730px; text-align: right;
+  position: absolute; right: 1.5vw; bottom: 2vh; width: min(52vw, 740px); text-align: right;
   font: 400 11px var(--font); color: #8da3b8; opacity: .8;
 }
+.archive .credit { opacity: clamp(0, calc(var(--t) * .8), .8); }
 
-/* ticket in flight */
+/* ticket in flight (viewport coordinates, set by archive.js) */
 .flyer { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; will-change: transform; transform-origin: 50% 50%; }
 .flyer > .fly-big { position: absolute; inset: 0; }
 .flyer > canvas { transform-origin: 50% 50%; filter: drop-shadow(0 6px 5px rgba(0,0,0,.45)); }
+
+/* ===========================================================
+   SMALL SCREENS
+   =========================================================== */
+@media (max-width: 700px) {
+  :root { --tw: min(24vw, 15vh); }
+
+  /* section 1 + 2 (unchanged) */
+  .title { width: 80vw; }
+  .search { top: 12vh; }
+  .f-year     { left: 8vw;  top: 28vh; }
+  .f-language { left: 52vw; top: 28vh; }
+  .f-genre    { left: 8vw;  top: 50vh; }
+  .f-format   { left: 52vw; top: 50vh; }
+  .f-director { left: 30vw; top: 72vh; }
+  .folder { width: 40vw; }
+  .search input { font-size: 1rem; }
+  .status { top: calc(12vh + 56px + 12px); }
+
+  /* section 2 results */
+  .finder .row { --cx0: 22vw; --gap: 28vw; --row-top: 26vh; }
+
+  /* section 3: search on top, tickets, then the box underneath */
+  .archive { --cx: 50vw; }
+  .archive .search.add { top: 6vh; }
+  .archive .status { top: calc(6vh + 56px + 12px); }
+  .archive .row { --cx0: 22vw; --gap: 28vw; --row-top: 22vh; }
+  .archive .slot { --dx: 0; --dy: 40; }
+  .archive .pg, .archive .pages { --dx: 0; --dy: 40; }
+  .box { left: 50%; margin-left: calc(min(64vw, 29vh) / -2); top: 52vh; width: min(64vw, 29vh); }
+  .credit { top: 1vh; bottom: auto; left: 0; right: 0; width: auto; text-align: center; font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title, .patch, .search, .folder, .a-item { will-change: auto; }
+}
