@@ -236,10 +236,11 @@ function load() {
    opts.describe(it) → { sub, when, saved, label }   what to print under / announce for a ticket
    opts.onPick(it, slot)                              click handler (interactive rows)
    =========================================================== */
-function TicketRow(host, { interactive, removable = false, describe, onPick, onRemove }) {
+function TicketRow(host, { interactive, removable = false, hideEmpty = false, describe, onPick, onRemove }) {
   host.append(rowTpl.content.cloneNode(true));
   host.classList.toggle('static', !interactive);
   host.classList.toggle('removable', removable);
+  host.classList.toggle('hide-empty', hideEmpty);
   const prev = $('.prev', host), next = $('.next', host), pagesEl = $('.pages', host);
   const slots = [0, 1, 2].map(n => {
     const s = slotTpl.content.firstElementChild.cloneNode(true);
@@ -670,8 +671,10 @@ function renderStatus() {
 
 /* ---------- the result tickets (with remove) ---------- */
 const libRow = TicketRow($('#libRow'), {
-  interactive: false,
+  interactive: true,                                                   // click a ticket → its detail page (detail.js)
+  hideEmpty: true,
   removable: true,
+  onPick: item => window.cutDetail && window.cutDetail.open(item.k),
   describe: e => ({
     sub: [e.y, kindOf(e.m)].filter(Boolean).join(' · '),
     when: `watched ${niceDate(e.d)}`,
@@ -753,6 +756,7 @@ enrichSoon(entries);                                                   // fill i
 if (document.fonts) document.fonts.ready.then(renderPile);
 say(DEMO ? 'demo mode: try “frozen”, “parasite”, “squid”…' : IDLE_MSG);
 
+window.cutCore = { tmdb, entries: () => entries, hasKey: !DEMO, demo: DEMO };   // for detail.js
 window.cutArchive = {                                                // handy from the browser console
   entries: () => entries.slice(),
   clear: () => { resetPile(); save(); updateCount(); libRefresh(); },
