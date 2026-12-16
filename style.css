@@ -19,6 +19,12 @@
   --in3: 0;
   --font: "Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
 
+  /* DREAM KNOBS: how soft the section changes feel (set --blur to 0px / --pop to 0 for the plain version) */
+  --blur: 14px;        /* how out-of-focus a section is while it leaves / arrives */
+  --pop: .12;          /* how much elements grow while arriving (0 = no scale) */
+  --travel: .6;        /* how far sections 2 + 3 slide in from (1 = from beyond the edge, .6 = closer + more fade) */
+  --float: 6px;        /* how far things drift up and down while idle (0px = still) */
+
   /* shared sizes */
   --sw: clamp(250px, 30vw, 340px);      /* search bar width (both sections) */
   --tw: min(11.86vw, 21.1vh);           /* ticket width  (both ticket rows) */
@@ -36,7 +42,7 @@ body {
 }
 
 /* gives the page something to scroll through (4 phases need room to breathe) */
-.scroll-space { height: 520vh; }
+.scroll-space { height: 620vh; }
 
 /* ---------- 1. DENIM BACKGROUND (static) ---------- */
 .denim {
@@ -53,7 +59,12 @@ body {
   z-index: 1;
   overflow: hidden;
   pointer-events: none;
+  will-change: filter;
 }
+/* each layer goes soft while it leaves / arrives, and is sharp when it is the one you're on */
+.hero    { filter: blur(calc(var(--out) * var(--blur))); }
+.finder  { filter: blur(calc(((1 - var(--in)) + var(--o2)) * var(--blur))); }
+.archive { filter: blur(calc((1 - var(--in3)) * var(--blur))); }
 
 /* ===========================================================
    SECTION 1 : HOME
@@ -74,14 +85,22 @@ body {
 /* every decoration patch */
 .patch {
   position: absolute;
+  /* each patch starts leaving a little later than the one before (--od), so they peel away one by one */
+  --po: clamp(0, calc((var(--out) - var(--od, 0)) / (1 - var(--od, 0))), 1);
   filter: drop-shadow(0 5px 5px rgba(0, 0, 0, .55));
   /* slide away along its own direction (--dx in vw, --dy in vh) */
   transform:
-    translate(calc(var(--out) * var(--dx) * 1vw), calc(var(--out) * var(--dy) * 1vh))
-    rotate(calc(var(--r, 0deg) + var(--out) * var(--spin, 0deg)));
-  will-change: transform;
+    translate(calc(var(--po) * var(--dx) * 1vw), calc(var(--po) * var(--dy) * 1vh))
+    rotate(calc(var(--r, 0deg) + var(--po) * var(--spin, 0deg)));
+  scale: calc(1 - var(--po) * .18);
+  opacity: clamp(0, calc(1.25 - var(--po) * 1.25), 1);
+  will-change: transform, opacity;
 }
 .patch img { display: block; width: 100%; height: auto; }
+
+/* leaving order */
+.p-heart { --od: .00; } .p-berry { --od: .04; } .p-cloud { --od: .06; } .p-clap { --od: .09; } .p-pin { --od: .11; }
+.p-star  { --od: .13; } .p-leaf  { --od: .16; } .p-rays  { --od: .19; } .p-red  { --od: .22; }
 
 /* positions + sizes (relative to viewport) */
 .p-pin   { left: 1.5vw;  top: 2vh;     width: clamp(90px, 12vw, 200px); --r: 0deg;  --spin: -25deg; }
@@ -94,21 +113,30 @@ body {
 .p-rays  { right: 14vw; top: 66vh;  width: clamp(100px, 13vw, 130px); --r: 0deg;  --spin: 20deg; }
 .p-heart { right: 6vw;  top: 79vh;  width: clamp(90px, 9vw, 140px);   --r: 0deg;  --spin: 35deg; }
 
+/* gentle idle float: patches, the title and the folders breathe slowly, each at its own pace */
+@keyframes drift { from { translate: 0 calc(var(--float) * -.8); rotate: -.8deg; } to { translate: 0 var(--float); rotate: .8deg; } }
+.patch img, .title img, .folder img { animation: drift 8s ease-in-out infinite alternate; }
+.patch:nth-child(3n) img, .folder:nth-child(3n) img { animation-duration: 10.5s; animation-delay: -3s; }
+.patch:nth-child(3n+1) img, .folder:nth-child(2n) img { animation-duration: 7s; animation-delay: -5s; }
+.title img { animation-duration: 12s; }
+
 /* ===========================================================
    SHARED SLIDE-IN / SLIDE-OUT  (sections 2 and 3 use the same maths)
    --t = this element's own progress (0 → 1), staggered by --d.
    Each element arrives from its own direction: --dx in vw, --dy in vh.
    =========================================================== */
-.search, .folder, .results, .lib-status,
+.search, .folder, .results, .lib-status, .fbar, .panel,
 .archive .a-item {
   transform: translate(
-      calc((1 - var(--t)) * var(--dx) * 1vw),
-      calc((1 - var(--t)) * var(--dy) * 1vh));
-  opacity: clamp(0, calc(var(--t) * 2), 1);
+      calc((1 - var(--t)) * var(--dx) * var(--travel) * 1vw),
+      calc((1 - var(--t)) * var(--dy) * var(--travel) * 1vh));
+  opacity: clamp(0, calc(var(--t) * 1.8), 1);
   will-change: transform, opacity;
 }
+.search, .folder, .lib-status, .archive .a-item { scale: calc(1 - (1 - var(--t)) * var(--pop)); }
+
 /* section 2: arrives with --in, leaves again with --o2 */
-.search, .folder, .results, .lib-status {
+.search, .folder, .results, .lib-status, .fbar, .panel {
   --d: 0;
   --enter: clamp(0, calc((var(--in) - var(--d)) / (1 - var(--d))), 1);
   --t: calc(var(--enter) * (1 - var(--o2)));
@@ -194,6 +222,7 @@ body {
   border: 0; padding: 0; background: none; font: inherit; color: inherit;
   cursor: pointer; perspective: 800px; text-align: center;
 }
+.slot { display: block; }
 .slot:focus-visible { outline: 3px dashed #cfe0ee; outline-offset: 6px; border-radius: 8px; }
 
 .tk {
@@ -226,6 +255,24 @@ body {
 .row.static .slot { cursor: default; }
 .row.static .slot:hover .tk { transform: none; }
 .row.static .slot.empty .tk { opacity: 0; }          /* no ghost tickets when a search has fewer than 3 matches */
+
+/* remove button (section 2 tickets): appears on hover / keyboard focus, always on touch screens */
+.rm {
+  position: absolute; z-index: 2;
+  top: calc(var(--tw) * -.05); right: calc(var(--tw) * -.08);
+  width: max(30px, calc(var(--tw) * .2)); height: max(30px, calc(var(--tw) * .2));
+  border-radius: 50%; border: 2px dashed rgba(255,255,255,.8);
+  background: radial-gradient(circle at 35% 30%, #e0434f, #a30f1a 70%); color: #fff;
+  display: grid; place-items: center; cursor: pointer;
+  box-shadow: 0 5px 8px rgba(0,0,0,.5);
+  opacity: 0; transform: scale(.6); pointer-events: none;
+  transition: opacity .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1), filter .2s;
+}
+.rm svg { width: 52%; height: 52%; }
+.rm:hover { filter: brightness(1.2); }
+.row.removable .slot:not(.empty):hover .rm,
+.row.removable .slot:not(.empty):focus-within .rm { opacity: 1; transform: scale(1); pointer-events: auto; }
+@media (hover: none) { .row.removable .slot:not(.empty) .rm { opacity: 1; transform: none; pointer-events: auto; } }
 
 .stamp {
   position: absolute; left: 50%; top: 44%; display: none;
@@ -279,7 +326,8 @@ body {
    SECTION 2 : SEARCH WHAT YOU'VE WATCHED + FILTERS
    =========================================================== */
 .finder.active { pointer-events: auto; }
-.finder .row { --cx0: 33vw; --gap: 17vw; --row-top: 31vh; }
+.finder .row { --cx0: 33vw; --gap: 17vw; --row-top: 37vh; }
+.finder .pages { top: calc(var(--row-top) - 3.2vh); }
 
 /* ---------- denim folders ---------- */
 .folders, .results, .results-inner {
@@ -302,22 +350,81 @@ body {
 .f-format   { left: 24vw;   top: 66vh; }
 .f-director { left: 58vw;   top: 66vh; }
 
-/* while a search is active the folders step aside and the matching tickets come up */
-.folders {
-  transition: opacity .3s, translate .4s cubic-bezier(.4, 0, .6, 1), visibility 0s;
-}
-.finder.searching .folders {
-  opacity: 0; visibility: hidden; translate: 0 14vh;
+/* section 2 has three views: home (folders), panel (one folder's options), results (tickets).
+   The class on .finder says which one; everything else just fades + slides. */
+.folders, .results-inner, .panel-in, .fbar-in {
+  opacity: 0; visibility: hidden; translate: 0 8vh;
   transition: opacity .3s, translate .4s cubic-bezier(.4, 0, .6, 1), visibility 0s .4s;
 }
-.results-inner {
-  opacity: 0; visibility: hidden; translate: 0 10vh;
-  transition: opacity .3s, translate .4s cubic-bezier(.4, 0, .6, 1), visibility 0s .4s;
-}
-.finder.searching .results-inner {
+.finder.view-home .folders,
+.finder.view-results .results-inner,
+.finder.view-panel .panel-in,
+.finder.has-filters:not(.view-panel) .fbar-in {
   opacity: 1; visibility: visible; translate: 0 0;
   transition: opacity .35s .15s, translate .5s .15s cubic-bezier(.2, .8, .3, 1), visibility 0s;
 }
+
+/* count badge on a folder that has active filters */
+.folder::after {
+  content: attr(data-count);
+  position: absolute; top: 3%; right: 3%;
+  min-width: 1.9em; height: 1.9em; padding: 0 .3em; border-radius: 999px;
+  display: grid; place-items: center;
+  font: 700 14px var(--font); color: #2b2d36; background: #f6efe3;
+  border: 2px dashed #c9566f; box-shadow: 0 4px 8px rgba(0,0,0,.5);
+  transform: scale(0); transition: transform .3s cubic-bezier(.3, 1.6, .5, 1);
+  pointer-events: none;
+}
+.folder[data-count]::after { transform: scale(1); }
+
+/* ---------- chips (filter options, active filters, buttons) ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: .55em; flex: none;
+  padding: .42em .95em; border-radius: 999px; cursor: pointer; white-space: nowrap;
+  font: 600 15px var(--font); color: #e5f0fa;
+  border: 2px dashed rgba(255,255,255,.6);
+  background: linear-gradient(#35689c, #2a5584);
+  box-shadow: 0 4px 8px rgba(0,0,0,.45);
+  transition: filter .2s, transform .2s, background .2s, color .2s;
+}
+.chip small { font: 500 12px var(--font); opacity: .7; }
+.chip:hover { filter: brightness(1.18); transform: translateY(-2px) rotate(-1deg); }
+.chip:focus-visible { outline: 3px solid #cfe0ee; outline-offset: 3px; }
+.chip.on { background: #f6efe3; color: #2b2d36; border-color: rgba(60,50,40,.4); }
+.chip.on::before { content: "✓"; color: #c9566f; font-weight: 700; }
+.chip.tag { background: linear-gradient(#f6efe3, #eadfcb); color: #2b2d36; border-color: rgba(60,50,40,.4); }
+.chip.tag b { color: #c9566f; font-weight: 700; }
+.chip.ghost { background: none; box-shadow: none; border-color: rgba(255,255,255,.35); color: #b9cde0; }
+.chip.act { background: linear-gradient(#e0768f, #c9566f); border-color: rgba(255,255,255,.75); }
+
+/* active-filter bar (one line, scrolls sideways if it gets long) */
+.fbar, .panel { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.fbar-in {
+  position: absolute; left: 50vw; top: 26.2vh;
+  width: min(88vw, 960px); margin-left: calc(min(88vw, 960px) / -2);
+  display: flex; gap: 8px; justify-content: safe center; align-items: center;
+  overflow-x: auto; padding: 6px 10px 10px; scrollbar-width: none;
+}
+.fbar-in::-webkit-scrollbar { display: none; }
+
+/* one folder's options */
+.panel-in {
+  position: absolute; left: 50vw; top: 27vh;
+  width: min(80vw, 880px); margin-left: calc(min(80vw, 880px) / -2);
+  display: flex; flex-direction: column; align-items: center; gap: 2.2vh;
+}
+.panel-head { position: relative; width: 100%; display: flex; justify-content: center; align-items: center; min-height: 44px; }
+.panel-head .back { position: absolute; left: 0; }
+.panel-head h2 {
+  font: 700 clamp(1.8rem, 3.2vw, 2.8rem) / 1 var(--font); letter-spacing: .5px; color: #cfe0ee;
+  text-shadow: 0 2px 0 rgba(255,255,255,.18), 0 4px 10px rgba(0, 20, 50, .6);
+}
+.chips {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 10px;
+  max-height: 44vh; overflow-y: auto; padding: 8px 14px 14px; scrollbar-width: thin;
+}
+.chips .empty-note { color: #9fb6cc; font: 500 15px var(--font); }
+.panel-note { min-height: 1.2em; font: 500 14px var(--font); color: #9fb6cc; }
 
 /* ===========================================================
    SECTION 3 : ARCHIVE  (box + search new titles)
@@ -401,7 +508,11 @@ body {
   .status { top: calc(12vh + 56px + 12px); }
 
   /* section 2 results */
-  .finder .row { --cx0: 22vw; --gap: 28vw; --row-top: 26vh; }
+  .finder .row { --cx0: 22vw; --gap: 28vw; --row-top: 32vh; }
+  .fbar-in { top: 23vh; }
+  .panel-in { top: 20vh; }
+  .chips { max-height: 50vh; }
+  .chip { font-size: 14px; }
 
   /* section 3: search on top, tickets, then the box underneath */
   .archive { --cx: 50vw; }
@@ -415,5 +526,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :root { --blur: 0px; --pop: 0; --float: 0px; }
   .title, .patch, .search, .folder, .a-item { will-change: auto; }
+  .patch img, .title img, .folder img { animation: none; }
 }
