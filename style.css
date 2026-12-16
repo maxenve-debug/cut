@@ -358,11 +358,16 @@ body {
 }
 .finder.view-home .folders,
 .finder.view-results .results-inner,
+.finder.view-panel .results-inner,
 .finder.view-panel .panel-in,
 .finder.has-filters:not(.view-panel) .fbar-in {
   opacity: 1; visibility: visible; translate: 0 0;
   transition: opacity .35s .15s, translate .5s .15s cubic-bezier(.2, .8, .3, 1), visibility 0s;
 }
+
+/* while a folder's options are open, the matching tickets sit live underneath (smaller, so both fit) */
+.finder.view-panel .row { --tw: min(8vw, 14vh); --th: calc(var(--tw) * 2.2963); --row-top: 55vh; }
+.finder.view-panel .chips { max-height: 15vh; }
 
 /* count badge on a folder that has active filters */
 .folder::after {
@@ -510,7 +515,9 @@ body {
   /* section 2 results */
   .finder .row { --cx0: 22vw; --gap: 28vw; --row-top: 32vh; }
   .fbar-in { top: 23vh; }
-  .panel-in { top: 20vh; }
+  .panel-in { top: 24vh; }
+  .finder.view-panel .row { --tw: min(18vw, 11vh); --row-top: 60vh; }
+  .finder.view-panel .chips { max-height: 17vh; }
   .chips { max-height: 50vh; }
   .chip { font-size: 14px; }
 
