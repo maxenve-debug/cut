@@ -73,7 +73,7 @@
 </main>
 
 <!-- ============ SECTION 2 : SEARCH WHAT YOU'VE WATCHED + FILTERS ============ -->
-<section class="finder" aria-label="Search your watched titles and filters">
+<section class="finder view-home" aria-label="Search your watched titles and filters">
 
   <form class="search" id="libForm" role="search" style="--dx:0; --dy:-60; --d:0" autocomplete="off">
     <input type="text" id="libQ" placeholder="search your watched titles" aria-label="Search the films and series you have watched" maxlength="80">
@@ -85,21 +85,38 @@
 
   <!-- filters (slide away while a search is active) -->
   <div class="folders">
-    <a href="#" class="folder f-year"     style="--dx:-80; --dy:0;  --d:.10">
+    <a href="#" class="folder f-year" data-filter="year"     style="--dx:-80; --dy:0;  --d:.10">
       <img src="img/folder-year.png" alt="year">
     </a>
-    <a href="#" class="folder f-language" style="--dx:0;   --dy:80; --d:.20">
+    <a href="#" class="folder f-language" data-filter="language" style="--dx:0;   --dy:80; --d:.20">
       <img src="img/folder-language.png" alt="language">
     </a>
-    <a href="#" class="folder f-genre"    style="--dx:80;  --dy:0;  --d:.30">
+    <a href="#" class="folder f-genre" data-filter="genre"    style="--dx:80;  --dy:0;  --d:.30">
       <img src="img/folder-genre.png" alt="genre">
     </a>
-    <a href="#" class="folder f-format"   style="--dx:-80; --dy:40; --d:.40">
+    <a href="#" class="folder f-format" data-filter="format"   style="--dx:-80; --dy:40; --d:.40">
       <img src="img/folder-format.png" alt="format">
     </a>
-    <a href="#" class="folder f-director" style="--dx:80;  --dy:40; --d:.50">
+    <a href="#" class="folder f-director" data-filter="person" style="--dx:80;  --dy:40; --d:.50">
       <img src="img/folder-directorcreator.png" alt="directorcreator">
     </a>
+  </div>
+
+  <!-- active filters, shown as chips under the search bar -->
+  <div class="fbar" style="--dx:0; --dy:-60; --d:.08">
+    <div class="fbar-in" id="fbar" role="group" aria-label="Active filters"></div>
+  </div>
+
+  <!-- the options of one folder (year, language, genre, format, director / creator) -->
+  <div class="panel" style="--dx:0; --dy:50; --d:.15">
+    <div class="panel-in" id="panel" role="group" aria-labelledby="panelTitle">
+      <div class="panel-head">
+        <button class="chip back" id="panelBack" type="button">‹ back</button>
+        <h2 id="panelTitle">genre</h2>
+      </div>
+      <div class="chips" id="panelChips"></div>
+      <p class="panel-note" id="panelNote"></p>
+    </div>
   </div>
 
   <!-- matches from your archive (same ticket row as section 3, filled by archive.js) -->
@@ -108,6 +125,7 @@
   </div>
 
 </section>
+
 
 <!-- ============ SECTION 3 : ARCHIVE + SEARCH NEW TITLES (TMDB) ============ -->
 <section class="archive" aria-label="Your archive">
@@ -140,14 +158,15 @@
 
 <!-- ============ TICKET TEMPLATES (used by both rows) ============ -->
 <template id="slotTpl">
-  <button class="slot a-item empty" type="button" aria-label="Empty ticket slot">
+  <div class="slot a-item empty" aria-label="Empty ticket slot">
     <span class="tk">
       <img class="tk-bg" src="img/ticket.png" alt="" draggable="false">
       <span class="poster"><span class="ph"></span><img alt="" draggable="false"></span>
       <span class="stamp">✓ in archive</span>
     </span>
     <span class="cap"><b></b><i></i><i class="when"></i></span>
-  </button>
+    <button class="rm" type="button" tabindex="-1" aria-label="Remove from your archive"><svg viewBox="0 0 24 24"><path d="M6 6 L18 18 M18 6 L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></button>
+  </div>
 </template>
 
 <template id="rowTpl">
@@ -162,15 +181,20 @@
    --out : section 1 leaving   (CUT! zooms out, patches slide away)
    --in  : section 2 arriving  (search + folders slide in)
    --o2  : section 2 leaving   (they slide back out the way they came)
-   --in3 : section 3 arriving  (box, search and tickets slide in)          */
+   --in3 : section 3 arriving  (box, search and tickets slide in)
+   DREAM KNOBS (JS side): GLIDE = how long it takes to settle (lower = floatier),
+   the phase ranges = how much one section overlaps the next (wider = more cross-dissolve). */
 (function () {
+  const GLIDE = 3.6;                                   // 1/seconds: 3.6 ≈ a soft ~0.8 s settle (old behaviour ≈ 7.7)
+  const PHASES = { out: [0, .24], inn: [.05, .32], o2: [.40, .62], in3: [.46, .76] };
+
   const root    = document.documentElement;
   const finder  = document.querySelector('.finder');
   const archive = document.querySelector('.archive');
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const ease  = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;   // easeInOutCubic
-  const seg   = (v, a, b) => ease(clamp((v - a) / (b - a)));
-  let target = 0, current = 0;
+  const ease  = t => -(Math.cos(Math.PI * t) - 1) / 2;                   // easeInOutSine: gentler start and end than cubic
+  const seg   = (v, [a, b]) => ease(clamp((v - a) / (b - a)));
+  let target = 0, current = 0, last = performance.now();
 
   finder.inert = archive.inert = true;
 
@@ -178,11 +202,12 @@
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     target = clamp(scrollY / max);
   };
-  const frame = () => {
-    current += (target - current) * 0.12;
-    if (Math.abs(target - current) < 0.0005) current = target;
-    const out = seg(current, 0,   .20), inn = seg(current, .12, .30);
-    const o2  = seg(current, .45, .62), in3 = seg(current, .55, .75);
+  const frame = (now = performance.now()) => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    current += (target - current) * (1 - Math.exp(-dt * GLIDE));         // same glide on 60 Hz and 120 Hz screens
+    if (Math.abs(target - current) < 0.0003) current = target;
+    const out = seg(current, PHASES.out), inn = seg(current, PHASES.inn);
+    const o2  = seg(current, PHASES.o2),  in3 = seg(current, PHASES.in3);
     root.style.setProperty('--out', out.toFixed(4));
     root.style.setProperty('--in',  inn.toFixed(4));
     root.style.setProperty('--o2',  o2.toFixed(4));
