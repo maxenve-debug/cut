@@ -185,7 +185,7 @@
    DREAM KNOBS (JS side): GLIDE = how long it takes to settle (lower = floatier),
    the phase ranges = how much one section overlaps the next (wider = more cross-dissolve). */
 (function () {
-  const GLIDE = 5;                                   // 1/seconds: 3.6 ≈ a soft ~0.8 s settle (old behaviour ≈ 7.7)
+  const GLIDE = 3.6;                                   // 1/seconds: 3.6 ≈ a soft ~0.8 s settle (old behaviour ≈ 7.7)
   const PHASES = { out: [0, .24], inn: [.05, .32], o2: [.40, .62], in3: [.46, .76] };
 
   const root    = document.documentElement;
@@ -223,5 +223,6 @@
 })();
 </script>
 <script src="archive.js"></script>
+<script src="detail.js"></script>
 </body>
 </html>
