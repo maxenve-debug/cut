@@ -343,6 +343,48 @@ function TicketRow(host, { interactive, removable = false, hideEmpty = false, de
 }
 
 /* ===========================================================
+   A SCROLLING GRID OF TICKETS  (section 2: every match, no paging)
+   =========================================================== */
+function TicketGrid(host, { describe, onPick, onRemove }) {
+  let items = [], fresh = 0;
+  function make(item, n) {
+    const s = slotTpl.content.firstElementChild.cloneNode(true), d = describe(item);
+    s.classList.remove('empty', 'a-item');
+    s.setAttribute('role', 'button'); s.tabIndex = 0; s.setAttribute('aria-label', d.label);
+    s.style.setProperty('--n', Math.min(n, 14)); s._item = item;
+    const ph = $('.ph', s), poster = $('.poster img', s), rm = $('.rm', s);
+    const [b, i, when] = $$('.cap > *', s);
+    ph.textContent = item.t; ph.style.setProperty('--h', hash(item.t) % 360);
+    const path = item.poster || item.p;
+    if (path) { poster.loading = 'lazy'; poster.onload = () => poster.classList.add('on'); poster.onerror = () => poster.removeAttribute('src'); poster.src = CONFIG.imageBase + path; }
+    b.textContent = item.t; i.textContent = d.sub; when.textContent = d.when || '';
+    rm.tabIndex = 0; rm.setAttribute('aria-label', `Remove ${item.t} from your archive`);
+    s.addEventListener('click', () => { if (!s._busy && onPick) onPick(item, s); });
+    s.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === s) { e.preventDefault(); s.click(); } });
+    rm.addEventListener('click', e => { e.stopPropagation(); if (!s._busy) onRemove(item, s); });
+    return s;
+  }
+  return {
+    set(list, { keepPage = false } = {}) {                              // keepPage = keep the scroll position
+      if (list.length === items.length && list.every((it, i) => it === items[i])) return;
+      items = list;
+      const keep = host.scrollTop;
+      if (!keepPage) { host.classList.add('fresh'); clearTimeout(fresh); fresh = setTimeout(() => host.classList.remove('fresh'), 900); }
+      host.replaceChildren(...list.map(make));
+      host.scrollTop = keepPage ? keep : 0;
+    },
+    top() { host.scrollTop = 0; },
+    tearOff(slot) {
+      slot._busy = true;
+      if (reduceMotion) return Promise.resolve();
+      return $('.tk', slot).animate(
+        [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-34px) rotate(7deg) scale(.92)' }],
+        { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+    },
+  };
+}
+
+/* ===========================================================
    SECTION 3 : SEARCH NEW TITLES  (TMDB, or the little demo list when there is no key)
    =========================================================== */
 const DEMO_TITLES = [
@@ -647,6 +689,7 @@ function setView(v) {
   view = v;
   finderEl.classList.remove('view-home', 'view-panel', 'view-results');
   finderEl.classList.add('view-' + v);
+  libRow.top();
   renderBar(); renderStatus();
 }
 
@@ -670,10 +713,7 @@ function renderStatus() {
 }
 
 /* ---------- the result tickets (with remove) ---------- */
-const libRow = TicketRow($('#libRow'), {
-  interactive: true,                                                   // click a ticket → its detail page (detail.js)
-  hideEmpty: true,
-  removable: true,
+const libRow = TicketGrid($('#libGrid'), {
   onPick: item => window.cutDetail && window.cutDetail.open(item.k),
   describe: e => ({
     sub: [e.y, kindOf(e.m)].filter(Boolean).join(' · '),
