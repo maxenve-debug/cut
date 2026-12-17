@@ -366,8 +366,27 @@ body {
 }
 
 /* while a folder's options are open, the matching tickets sit live underneath (smaller, so both fit) */
-.finder.view-panel .row { --tw: min(8vw, 14vh); --th: calc(var(--tw) * 2.2963); --row-top: 55vh; }
+.finder.view-panel .lib-grid { --gt: 52vh; --tw: min(7.4vw, 12.5vh); }
 .finder.view-panel .chips { max-height: 15vh; }
+
+/* every match as a scrolling grid of tickets (results + panel views) */
+.lib-grid {
+  --tw: min(10vw, 17vh); --th: calc(var(--tw) * 2.2963);
+  --gt: 33vh; position: absolute; left: 50vw; top: var(--gt); height: calc(100vh - var(--gt));
+  width: min(90vw, 1180px); margin-left: calc(min(90vw, 1180px) / -2);
+  display: grid; grid-template-columns: repeat(auto-fill, calc(var(--tw) + 2.4vw));
+  justify-content: center; align-content: start; gap: 3.4vh 1.2vw;
+  padding: 22px 10px 16vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.35) transparent;
+  -webkit-mask-image: linear-gradient(transparent 0, #000 26px, #000 calc(100% - 44px), transparent);
+          mask-image: linear-gradient(transparent 0, #000 26px, #000 calc(100% - 44px), transparent);
+}
+.lib-grid .slot { position: relative; left: auto; top: auto; width: var(--tw); }
+.lib-grid .tk { transition: transform .25s ease, opacity .3s; }
+.lib-grid.fresh .slot { animation: tkin .5s cubic-bezier(.2,.8,.3,1) both; animation-delay: calc(var(--n, 0) * 32ms); }
+@keyframes tkin { from { opacity: 0; transform: translateY(18px) scale(.94); filter: blur(6px); } }
+.lib-grid .slot:not(.empty):hover .rm, .lib-grid .slot:not(.empty):focus-within .rm { opacity: 1; transform: scale(1); pointer-events: auto; }
+@media (hover: none) { .lib-grid .slot .rm { opacity: 1; transform: none; pointer-events: auto; } }
 
 /* count badge on a folder that has active filters */
 .folder::after {
@@ -516,7 +535,8 @@ body {
   .finder .row { --cx0: 22vw; --gap: 28vw; --row-top: 32vh; }
   .fbar-in { top: 23vh; }
   .panel-in { top: 24vh; }
-  .finder.view-panel .row { --tw: min(18vw, 11vh); --row-top: 60vh; }
+  .lib-grid { --gt: 31vh; --tw: min(26vw, 14vh); }
+  .finder.view-panel .lib-grid { --gt: 58vh; --tw: min(24vw, 11vh); }
   .finder.view-panel .chips { max-height: 17vh; }
   .chips { max-height: 50vh; }
   .chip { font-size: 14px; }
