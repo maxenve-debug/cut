@@ -20,10 +20,10 @@
   --font: "Fredoka", "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
 
   /* DREAM KNOBS: how soft the section changes feel (set --blur to 0px / --pop to 0 for the plain version) */
-  --blur: 14px;        /* how out-of-focus a section is while it leaves / arrives */
+  --blur: 10px;        /* how out-of-focus a section is while it leaves / arrives */
   --pop: .12;          /* how much elements grow while arriving (0 = no scale) */
-  --travel: .6;        /* how far sections 2 + 3 slide in from (1 = from beyond the edge, .6 = closer + more fade) */
-  --float: 6px;        /* how far things drift up and down while idle (0px = still) */
+  --travel: .7;        /* how far sections 2 + 3 slide in from (1 = from beyond the edge, .6 = closer + more fade) */
+  --float: 3px;        /* how far things drift up and down while idle (0px = still) */
 
   /* shared sizes */
   --sw: clamp(250px, 30vw, 340px);      /* search bar width (both sections) */
